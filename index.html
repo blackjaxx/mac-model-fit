@@ -1,0 +1,1041 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mac 模型体检台 · 这台 Mac 能跑多大的本地大模型？</title>
+<style>
+:root{
+  --bg:#f5f5f7; --surface:#ffffff; --ink:#1d1d1f; --sub:#6e6e73; --faint:#aeaeb2;
+  --line:#d2d2d7; --line-soft:#e8e8ed;
+  --accent:#0071e3; --accent-soft:#e8f2fd;
+  --good:#248a3d; --good-soft:#e6f4ea;
+  --warn:#c93400; --warn-soft:#fdf0e7;
+  --bad:#d70015; --bad-soft:#fdeaea;
+  --wbar:#0071e3; --kvbar:#5ac8fa; --ovbar:#aeaeb2;
+  --radius:14px; --radius-sm:9px;
+  --mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  background:var(--bg); color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  font-size:15px; line-height:1.65;
+  -webkit-font-smoothing:antialiased;
+}
+.wrap{max-width:880px;margin:0 auto;padding:0 20px 80px}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+:focus-visible{outline:3px solid rgba(0,113,227,.45);outline-offset:2px;border-radius:6px}
+
+/* ---------- header ---------- */
+header{padding:52px 0 8px}
+h1{font-size:clamp(26px,4.5vw,38px);font-weight:700;letter-spacing:-.02em;line-height:1.25}
+.lede{margin-top:10px;color:var(--sub);font-size:16px;max-width:56ch}
+.lede b{color:var(--ink);font-weight:600}
+
+/* ---------- step scaffold ---------- */
+.step{margin-top:44px}
+.step-head{display:flex;align-items:baseline;gap:12px;margin-bottom:6px}
+.step-no{font-family:var(--mono);font-size:13px;color:var(--faint);font-weight:600}
+h2{font-size:21px;font-weight:700;letter-spacing:-.01em}
+.step-sub{color:var(--sub);font-size:13.5px;margin-bottom:18px}
+.card{background:var(--surface);border:1px solid var(--line-soft);border-radius:var(--radius);padding:22px}
+
+/* ---------- segmented controls ---------- */
+.seg{display:flex;flex-wrap:wrap;gap:8px}
+.seg button{
+  appearance:none;border:1px solid var(--line);background:var(--surface);color:var(--ink);
+  padding:6px 13px;border-radius:999px;font-size:13.5px;font-family:inherit;cursor:pointer;
+  transition:background .15s,border-color .15s,color .15s;
+}
+.seg button:hover{border-color:var(--faint)}
+.seg button[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff;font-weight:600}
+.seg button:disabled{opacity:.4;cursor:not-allowed}
+.ctl-label{font-size:13px;color:var(--sub);margin:16px 0 8px;font-weight:600}
+.ctl-label:first-child{margin-top:0}
+.ctl-label .hint{font-weight:400;margin-left:8px;color:var(--faint)}
+
+/* ---------- machine info strip ---------- */
+.machine-strip{
+  margin-top:18px;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;
+  background:var(--line-soft);border:1px solid var(--line-soft);border-radius:var(--radius-sm);overflow:hidden;
+}
+.machine-strip div{background:var(--bg);padding:12px 16px}
+.machine-strip dt{font-size:12px;color:var(--sub)}
+.machine-strip dd{font-family:var(--mono);font-size:17px;font-weight:600;margin-top:2px}
+.machine-strip dd small{font-family:inherit;font-size:12px;color:var(--sub);font-weight:400}
+.machine-strip div.key dd{color:var(--accent)}
+.calc-lines{margin-top:14px;font-family:var(--mono);font-size:12.5px;color:var(--sub);line-height:2;background:var(--bg);border:1px dashed var(--line);border-radius:var(--radius-sm);padding:10px 16px}
+.calc-lines b{color:var(--ink);font-weight:700}
+.calc-more{margin-top:10px;font-size:13px}
+.calc-more summary{cursor:pointer;color:var(--accent);font-weight:600;list-style:none}
+.calc-more summary::-webkit-details-marker{display:none}
+.calc-more div{padding:8px 2px 0;color:var(--sub);line-height:1.8}
+.explain{margin-top:14px;font-size:13px}
+.explain summary{cursor:pointer;color:var(--accent);font-weight:600;list-style:none;display:inline-flex;align-items:center;gap:6px}
+.explain summary::-webkit-details-marker{display:none}
+.explain summary::after{content:"▸";display:inline-block;font-size:11px;transition:transform .15s}
+.explain[open] summary::after{transform:rotate(90deg)}
+.explain .xbody{margin-top:8px;padding:13px 16px;background:var(--bg);border:1px solid var(--line-soft);border-radius:var(--radius-sm);color:var(--sub);line-height:1.85}
+.explain .xbody p{margin:4px 0}
+.explain .xbody .xt{font-weight:700;color:var(--ink);font-size:12.5px;margin:12px 0 2px}
+.explain .xbody .xt:first-child{margin-top:0}
+.explain .xbody ul{margin:4px 0;padding:0;list-style:none}
+.explain .xbody li{position:relative;padding:3px 0 3px 16px}
+.explain .xbody li::before{content:"·";position:absolute;left:3px;color:var(--faint);font-weight:700}
+.explain b{color:var(--ink)}
+.levers{margin-top:14px;border:1px solid var(--line-soft);border-radius:var(--radius-sm);padding:13px 16px;font-size:13.5px;background:var(--surface)}
+.levers .lt{font-weight:700;font-size:13px}
+.levers ul{margin:7px 0 0;padding:0;list-style:none;color:var(--sub)}
+.levers li{padding:3px 0}
+.levers li::before{content:"·";margin-right:9px;color:var(--faint);font-weight:700}
+.levers b{color:var(--ink);font-family:var(--mono);font-size:13px}
+
+/* ---------- param chips + slider ---------- */
+.param-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.param-row input[type=range]{flex:1;min-width:160px;accent-color:var(--accent);height:28px}
+.b-input-wrap{display:inline-flex;align-items:baseline;gap:5px;margin-left:4px}
+.b-input-wrap span{font-family:var(--mono);color:var(--sub);font-size:13px;font-weight:600}
+.inline-input{
+  width:84px;font-family:var(--mono);font-size:16px;padding:5px 8px;border:1px solid var(--line);
+  border-radius:8px;background:var(--surface);color:var(--ink);text-align:right;
+}
+.inline-input:focus{border-color:var(--accent);outline:none}
+
+/* ---------- parse box ---------- */
+.parse-box{margin-top:22px;border-top:1px dashed var(--line);padding-top:16px}
+.parse-row{display:flex;gap:10px;flex-wrap:wrap}
+.parse-row input{
+  flex:1;min-width:220px;font-size:14px;padding:9px 13px;border:1px solid var(--line);border-radius:10px;
+  background:var(--surface);color:var(--ink);font-family:inherit;
+}
+.parse-row input:focus{border-color:var(--accent);outline:none}
+.parse-row button{
+  appearance:none;border:none;background:var(--accent);color:#fff;font-size:14px;font-weight:600;
+  padding:9px 18px;border-radius:10px;cursor:pointer;font-family:inherit;
+}
+.parse-row button:hover{background:#0077ed}
+.parse-status{margin-top:9px;font-size:13px;color:var(--sub);min-height:20px}
+.parse-status .ok{color:var(--good);font-weight:600}
+.parse-status .bad{color:var(--bad)}
+
+/* ---------- verdict ---------- */
+.verdict{margin-top:8px}
+.verdict-line{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+.verdict-badge{
+  font-size:15px;font-weight:700;padding:5px 14px;border-radius:999px;letter-spacing:.02em;
+}
+.v-good{background:var(--good-soft);color:var(--good)}
+.v-warn{background:var(--warn-soft);color:var(--warn)}
+.v-bad{background:var(--bad-soft);color:var(--bad)}
+.verdict-head{font-size:clamp(19px,3vw,24px);font-weight:700;letter-spacing:-.01em;line-height:1.4;flex:1;min-width:260px}
+.verdict-note{margin-top:8px;color:var(--sub);font-size:14px;max-width:64ch}
+.verdict-note b{color:var(--ink)}
+
+/* ---------- gauge ---------- */
+.gauge-wrap{margin-top:22px}
+.gauge-meta{display:flex;justify-content:space-between;font-size:12.5px;color:var(--sub);font-family:var(--mono);margin-bottom:6px}
+.gauge{position:relative;height:26px;background:var(--bg);border:1px solid var(--line-soft);border-radius:8px;overflow:visible}
+.gauge-fill{position:absolute;inset:3px auto 3px 3px;border-radius:5px;display:flex;overflow:hidden;transition:width .45s cubic-bezier(.3,.7,.3,1);min-width:0}
+.gauge-seg{height:100%;transition:width .45s cubic-bezier(.3,.7,.3,1)}
+.gauge-seg.w{background:var(--wbar)}
+.gauge-seg.k{background:var(--kvbar)}
+.gauge-seg.o{background:var(--ovbar)}
+.gauge-limit{position:absolute;top:-7px;bottom:-7px;width:2px;background:var(--ink);border-radius:2px}
+.gauge-limit::after{content:"可用上限";position:absolute;top:-19px;left:50%;transform:translateX(-50%);font-size:11px;color:var(--ink);font-family:inherit;white-space:nowrap;font-weight:600}
+.gauge-overflow-tip{position:absolute;right:6px;top:50%;transform:translateY(-50%);font-size:12px;color:var(--bad);font-weight:700;white-space:nowrap}
+.legend{display:flex;gap:18px;flex-wrap:wrap;margin-top:10px;font-size:12.5px;color:var(--sub)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:10px;height:10px;border-radius:3px;display:inline-block}
+
+/* ---------- details rows ---------- */
+.detail-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:1px;background:var(--line-soft);border:1px solid var(--line-soft);border-radius:var(--radius-sm);overflow:hidden;margin-top:20px}
+.detail-grid div{background:var(--surface);padding:12px 14px}
+.detail-grid dt{font-size:12px;color:var(--sub)}
+.detail-grid dd{font-family:var(--mono);font-size:16px;font-weight:600;margin-top:2px}
+.detail-grid dd small{font-family:inherit;color:var(--sub);font-weight:400;font-size:12px}
+.speed-desc{font-size:12px;color:var(--sub);font-family:inherit}
+
+/* ---------- recommendation & links ---------- */
+.rec-box{margin-top:18px;border:1px solid var(--line-soft);border-left:3px solid var(--accent);border-radius:var(--radius-sm);padding:14px 16px;background:var(--bg);font-size:14px}
+.rec-box b{font-weight:700}
+.rec-box .mono{font-family:var(--mono)}
+.rec-tag{display:inline-block;font-size:12px;font-weight:700;color:var(--accent);margin-right:10px;vertical-align:1px}
+.rec-min{margin-top:6px;color:var(--sub)}
+.link-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}
+.link-row a{
+  display:inline-flex;align-items:center;gap:7px;padding:9px 16px;border-radius:10px;font-size:14px;font-weight:600;
+  border:1px solid var(--line);background:var(--surface);color:var(--ink);transition:border-color .15s;
+}
+.link-row a:hover{border-color:var(--accent);color:var(--accent);text-decoration:none}
+.link-row a.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.link-row a.primary:hover{color:#fff;background:#0077ed}
+.link-row a svg{width:15px;height:15px;flex:none}
+
+/* ---------- quant table ---------- */
+.table-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;margin-top:20px}
+.quant-table{width:100%;min-width:540px;border-collapse:collapse;font-size:14px}
+.quant-table caption{text-align:left;font-size:13px;color:var(--sub);padding-bottom:8px}
+.quant-table th{text-align:left;font-size:12px;color:var(--sub);font-weight:600;padding:7px 10px;border-bottom:1px solid var(--line)}
+.quant-table td{padding:8px 10px;border-bottom:1px solid var(--line-soft);font-family:var(--mono);white-space:nowrap}
+.quant-table td:first-child{font-family:inherit;font-weight:600}
+.quant-table td .tag{font-size:11px;color:var(--faint);font-family:inherit;font-weight:400;margin-left:6px}
+.quant-table tr.current{background:var(--accent-soft)}
+.quant-table td .fit-good{color:var(--good);font-weight:700}
+.quant-table td .fit-warn{color:var(--warn);font-weight:700}
+.quant-table td .fit-bad{color:var(--bad);font-weight:700}
+.quant-note{margin-top:10px;font-size:12.5px;color:var(--sub)}
+
+/* ---------- model list ---------- */
+.filter-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.model-list{display:flex;flex-direction:column;border:1px solid var(--line-soft);border-radius:var(--radius);overflow:hidden;background:var(--surface)}
+.model-row{display:grid;grid-template-columns:1fr auto;gap:3px 16px;padding:13px 18px;border-bottom:1px solid var(--line-soft)}
+.model-row:last-child{border-bottom:none}
+.model-name{font-weight:700;font-size:15px;letter-spacing:-.01em;align-self:center}
+.model-name .badge{margin-left:10px;font-size:11.5px;font-weight:700;padding:2px 9px;border-radius:999px;vertical-align:2px}
+.model-note{grid-column:1/-1;color:var(--sub);font-size:13px}
+.model-meta{grid-column:1/-1;display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--sub);font-family:var(--mono)}
+.model-links{grid-column:2;grid-row:1;align-self:center;display:flex;gap:6px;flex-direction:row}
+.model-links a{
+  font-size:12px;font-weight:600;padding:3px 12px;border:1px solid var(--line);border-radius:999px;
+  color:var(--ink);white-space:nowrap;text-align:center;
+}
+.model-links a:hover{border-color:var(--accent);color:var(--accent);text-decoration:none}
+.list-empty{padding:20px;color:var(--sub);font-size:14px}
+
+/* ---------- FAQ ---------- */
+.faq details{border:1px solid var(--line-soft);border-radius:var(--radius-sm);background:var(--surface);margin-top:10px}
+.faq summary{cursor:pointer;padding:14px 18px;font-weight:600;font-size:14.5px;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"+";font-family:var(--mono);color:var(--faint);font-size:16px;font-weight:400}
+.faq details[open] summary::after{content:"–"}
+.faq .faq-body{padding:0 18px 16px;color:var(--sub);font-size:14px}
+.faq .faq-body b{color:var(--ink)}
+.faq code{font-family:var(--mono);font-size:12.5px;background:var(--bg);border:1px solid var(--line-soft);border-radius:5px;padding:1px 6px;color:var(--ink)}
+
+footer{margin-top:60px;padding-top:20px;border-top:1px solid var(--line);color:var(--faint);font-size:12.5px;line-height:1.8}
+
+@media (max-width:640px){
+  header{padding-top:36px}
+  .card{padding:16px}
+  .model-links{grid-column:1/-1;grid-row:auto;justify-content:flex-start}
+  .model-row{gap:3px 10px}
+  .gauge-limit::after{top:-17px;font-size:10px}
+}
+@media (prefers-reduced-motion:reduce){
+  .gauge-fill,.gauge-seg{transition:none}
+  html{scroll-behavior:auto}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <h1>这台 Mac 能跑多大的本地大模型？</h1>
+  <p class="lede">选好你的配置，再选想跑的模型——这里会算出它占多少<b>统一内存</b>、能不能跑得动、大概多快，然后一键去<b>魔搭社区</b>或 Hugging Face 把它下载回来。</p>
+</header>
+
+<!-- ================= ① 你的 Mac ================= -->
+<section class="step" id="s1">
+  <div class="step-head"><span class="step-no">①</span><h2>你的 Mac</h2></div>
+  <p class="step-sub">在苹果菜单 →「关于本机」里可以看到芯片和内存。Apple Silicon（M 系列）的内存就是显存。</p>
+  <div class="card">
+    <div class="ctl-label">芯片<span class="hint">决定内存带宽 → 速度</span></div>
+    <div class="seg" id="seg-chip"></div>
+    <div class="ctl-label" id="tier-label">档位</div>
+    <div class="seg" id="seg-tier"></div>
+    <div class="ctl-label" id="variant-label" style="display:none">M3 Max 版本<span class="hint">14 核与 16 核版本的内存带宽不同</span></div>
+    <div class="seg" id="seg-variant" style="display:none"></div>
+    <div class="ctl-label">统一内存<span class="hint" id="ram-hint"></span></div>
+    <div class="seg" id="seg-ram"></div>
+    <div class="ctl-label">计算口径<span class="hint">宽松口径假设你已在终端手动上调 GPU 上限</span></div>
+    <div class="seg" id="seg-mode"></div>
+    <dl class="machine-strip" id="machine-strip"></dl>
+    <div class="calc-lines" id="calc-lines"></div>
+    <details class="calc-more"><summary>这个上限是怎么定的？还能再调吗？</summary><div>macOS 会限制 GPU 能占用的统一内存比例：内存越小越保守（8GB 机型约 67%），越大越宽松（64GB 以上约 75%），这就是「保守」口径。在终端执行 <code>sudo sysctl iogpu.wired_limit_mb=XXXX</code>（单位 MB，重启后失效）可以上调到约 90%，即「宽松」口径——代价是留给系统的余量变少，内存吃满时整个系统可能卡死或崩溃，重启才恢复。Intel Mac 没有 GPU 统一内存机制，按 CPU 可用内存的 60% 保守估算。</div></details>
+  </div>
+</section>
+
+<!-- ================= ② 想跑的模型 ================= -->
+<section class="step" id="s2">
+  <div class="step-head"><span class="step-no">②</span><h2>想跑的模型</h2></div>
+  <p class="step-sub">参数量决定有多聪明，量化决定占多少内存，上下文决定一次能读多长的内容。</p>
+  <div class="card">
+    <div class="ctl-label">参数量<span class="hint">B = 十亿个参数，数字越大越聪明也越吃内存</span></div>
+    <div class="param-row">
+      <div class="seg" id="seg-b"></div>
+      <label class="b-input-wrap"><input type="number" class="inline-input" id="b-input" min="0.3" max="700" step="0.1" value="8" aria-label="参数量（B）"><span>B 参数</span></label>
+    </div>
+    <details class="explain">
+      <summary>参数量是什么？怎么选？</summary>
+      <div class="xbody">
+        <p class="xt">定义</p>
+        <p>参数是模型在训练中学到的全部「知识」的载体，参数量就是这些数值的总数，B = Billion（十亿）。参数越多，模型通常越聪明、知道得越多；但每生成一个字都要读完更多权重，内存占用和耗时同步上涨。</p>
+        <p class="xt">按用途选</p>
+        <ul>
+          <li><b>0.5–2B</b>：翻译、改写、摘要、简单问答，老机器也能满速跑</li>
+          <li><b>4–8B</b>：日常对话、写作、总结、轻量代码——本地模型的甜点区</li>
+          <li><b>14–32B</b>：复杂推理、正经写代码、长文创作，24GB+ 内存才跑得舒服</li>
+          <li><b>70B+</b>：最接近云端大模型的体验，64GB+ 内存的机器才玩得动</li>
+        </ul>
+        <p class="xt">两个提醒</p>
+        <p>参数量不是唯一标准：训练数据和发布时间同样重要，新的 8B 常常打赢旧的 13B。心算体积的办法：Q4 量化下每 1B 参数约 0.6 GB——8B 模型 ≈ 5 GB，70B ≈ 42 GB。</p>
+      </div>
+    </details>
+    <div class="ctl-label">量化精度<span class="hint">GGUF 常见档位；越低越小、略变笨</span></div>
+    <div class="seg" id="seg-quant"></div>
+    <details class="explain">
+      <summary>量化是什么？哪一档最好？</summary>
+      <div class="xbody">
+        <p class="xt">定义</p>
+        <p>模型参数默认用 16 bit 浮点数存储；量化是用更少的 bit（8/6/5/4）去近似每个参数，用一点点精度换数倍的体积缩减——Q4 只有原始体积的三分之一左右。名字里 Q4 就是 4 bit；Q4_K_M 里的 K 指量化方案、M 指 medium 校准力度。</p>
+        <p class="xt">质量阶梯</p>
+        <ul>
+          <li><b>FP16/BF16</b>：不量化、无损，本地跑一般没必要</li>
+          <li><b>Q8 / MLX 8bit</b>：几乎无损，内存宽裕时的首选</li>
+          <li><b>Q6_K / Q5_K_M</b>：质量损失极小，24GB+ 机器可以常驻</li>
+          <li><b>Q4_K_M</b>：体积和质量的黄金平衡点，社区默认，闭眼选不会错</li>
+          <li><b>Q3 及以下</b>：明显变笨（数学、代码最先崩），只在内存极限时用</li>
+        </ul>
+        <p class="xt">GGUF 还是 MLX？</p>
+        <p>这是两种打包格式，不是质量差异：GGUF 给 Ollama / LM Studio / llama.cpp 用；MLX 是苹果自家的推理框架，M 芯片上往往更快一些。先定软件，再按软件支持的格式挑档位。</p>
+        <p class="xt">提醒</p>
+        <p>量化最先伤「精细活」——数学、代码、冷门知识；日常闲聊的差距很难感知。小模型（≤4B）别压太狠，智商损失的比例会被放大。</p>
+      </div>
+    </details>
+    <div class="ctl-label">上下文长度<span class="hint">一次能读进来的对话 / 文档长度</span></div>
+    <div class="seg" id="seg-ctx"></div>
+    <details class="explain">
+      <summary>上下文是什么？选多长合适？</summary>
+      <div class="xbody">
+        <p class="xt">定义</p>
+        <p>上下文是模型一次能「看进去」的内容总量，单位 token（词元）。粗略换算：1 个英文单词 ≈ 1.3 token，4k token ≈ 四到六千字的中文材料。系统提示、你说过的话、模型的回复、贴进去的文档，全部共享这份额度，超出的部分会被遗忘或截断。</p>
+        <p class="xt">按场景选</p>
+        <ul>
+          <li><b>4k</b>：短对话、翻译、改写</li>
+          <li><b>8k–16k</b>：日常使用 + 中等长度文档，不确定就选 8k</li>
+          <li><b>32k</b>：长报告、大代码文件的分析</li>
+          <li><b>64k–128k</b>：整本书级别；7–8B 模型的 KV 缓存会涨到约 20 GB，需要 32GB+ 机器</li>
+        </ul>
+        <p class="xt">代价</p>
+        <p>上下文越长，KV 缓存越大（7–8B 模型每 1k token 约 0.15–0.25 GB）；贴入长文档后的「预填」时间也越久——回复第一个字会明显变慢。</p>
+        <p class="xt">建议</p>
+        <p>平时 8k；只有跑 RAG、长文档分析才需要往上调。内存紧张时把 32k 降到 8k，省下的内存往往比换个小模型还多。</p>
+      </div>
+    </details>
+
+    <div class="parse-box">
+      <div class="ctl-label">不知道参数量？<span class="hint">把魔搭 / HF 的模型链接或名字粘贴进来</span></div>
+      <div class="parse-row">
+        <input id="parse-input" type="text" placeholder="例如：Qwen/Qwen3-8B、Qwen3-8B-GGUF、或模型页链接" spellcheck="false">
+        <button id="parse-btn" type="button">识别</button>
+      </div>
+      <p class="parse-status" id="parse-status"></p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= ③ 体检结果 ================= -->
+<section class="step" id="s3">
+  <div class="step-head"><span class="step-no">③</span><h2>体检结果</h2></div>
+  <p class="step-sub">下面是估算值，实际以 Ollama / LM Studio 运行时显示为准（一般误差 ±15%）。</p>
+  <div class="card verdict" id="verdict-card">
+    <div class="verdict-line">
+      <span class="verdict-badge v-good" id="v-badge">流畅</span>
+      <div class="verdict-head" id="v-head"></div>
+    </div>
+    <p class="verdict-note" id="v-note"></p>
+
+    <div class="gauge-wrap">
+      <div class="gauge-meta" id="gauge-meta"><span id="g-left">0 GB</span><span>统一内存 0 GB</span></div>
+      <div class="gauge">
+        <div class="gauge-fill" id="gauge-fill">
+          <div class="gauge-seg w" id="gs-w" title="模型权重"></div>
+          <div class="gauge-seg k" id="gs-k" title="KV 缓存"></div>
+          <div class="gauge-seg o" id="gs-o" title="运行开销"></div>
+        </div>
+        <div class="gauge-limit" id="gauge-limit"></div>
+        <span class="gauge-overflow-tip" id="g-overflow" hidden></span>
+      </div>
+      <div class="legend">
+        <span><i style="background:var(--wbar)"></i>模型权重</span>
+        <span><i style="background:var(--kvbar)"></i>上下文缓存（KV）</span>
+        <span><i style="background:var(--ovbar)"></i>运行开销</span>
+        <span id="g-legend-tail"></span>
+      </div>
+    </div>
+
+    <dl class="detail-grid" id="detail-grid"></dl>
+    <div class="rec-box" id="rec-box"></div>
+    <div class="levers" id="levers"></div>
+
+    <div class="table-scroll">
+      <table class="quant-table" id="quant-table">
+        <caption>同一个模型在不同量化下的占用（当前上下文）</caption>
+        <thead><tr><th>量化</th><th>体积</th><th>总计</th><th>结论</th><th>预估速度</th></tr></thead>
+        <tbody id="quant-tbody"></tbody>
+      </table>
+    </div>
+    <p class="quant-note" id="quant-note"></p>
+
+    <div class="link-row" id="link-row">
+      <a id="lk-ms" class="primary" target="_blank" rel="noopener">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>
+        去魔搭社区搜索下载
+      </a>
+      <a id="lk-hf" target="_blank" rel="noopener">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+        Hugging Face 搜索
+      </a>
+      <a id="lk-mirror" target="_blank" rel="noopener">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="8" height="16" rx="2"/><rect x="14" y="4" width="8" height="16" rx="2"/></svg>
+        HF 国内镜像
+      </a>
+    </div>
+  </div>
+</section>
+
+<!-- ================= ④ 热门模型清单 ================= -->
+<section class="step" id="s4">
+  <div class="step-head"><span class="step-no">④</span><h2>热门模型清单</h2></div>
+  <p class="step-sub">按「你的配置」自动打标，适配结论按 Q4 量化 + 8k 上下文估算。想跑别的类型（视觉、语音、图像）也在这里选。</p>
+  <div class="filter-row seg" id="seg-type"></div>
+  <div class="model-list" id="model-list"></div>
+</section>
+
+<!-- ================= ⑤ 名词小课 ================= -->
+<section class="step" id="s5">
+  <div class="step-head"><span class="step-no">⑤</span><h2>名词小课</h2></div>
+  <p class="step-sub">看不懂上面的词？两分钟补完。</p>
+  <div class="faq" id="faq"></div>
+</section>
+
+<footer>
+  <p>估算口径：Q4_K_M ≈ 4.8 bit/权重、Q8 ≈ 8.5 bit；KV 缓存按主流 GQA 结构估算（个别模型如 Llama-3 系列更高）；速度 ≈ 内存带宽 × 0.65 ÷ 模型体积，实测波动 ±30%。macOS 默认只允许 GPU 使用约 67–75% 的统一内存，可通过 <code>sudo sysctl iogpu.wired_limit_mb=…</code> 调整（高级操作，请给系统留 2–3 GB）。</p>
+  <p>本页为纯静态工具，不收集任何数据；在线识别走 HF 国内镜像（hf-mirror.com），失败时自动按模型名解析。链接仅供跳转，下载前请在模型页确认许可协议。</p>
+</footer>
+
+</div>
+
+<script>
+/* ============================================================
+   数据
+============================================================ */
+// 芯片×内存×带宽：按 Apple 官方规格核对（2026-11）。
+// 带宽单位 GB/s；bw=null 表示按内存档/芯片版本动态计算（见 chipBW）。
+const CHIPS = {
+  intel:{label:'Intel', tiers:null, bw:50, rams:[8,16,32,64], note:'无 Metal 加速'},
+  m1:{label:'M1', tiers:{base:{label:'标准',bw:68.25,rams:[8,16]}, pro:{label:'Pro',bw:200,rams:[16,32]}, max:{label:'Max',bw:400,rams:[32,64]}, ultra:{label:'Ultra',bw:800,rams:[64,128]}}},
+  m2:{label:'M2', tiers:{base:{label:'标准',bw:100,rams:[8,16,24]}, pro:{label:'Pro',bw:200,rams:[16,32]}, max:{label:'Max',bw:400,rams:[32,64,96]}, ultra:{label:'Ultra',bw:800,rams:[64,96,128,192]}}},
+  m3:{label:'M3', tiers:{base:{label:'标准',bw:100,rams:[8,16,24]}, pro:{label:'Pro',bw:150,rams:[18,36]}, max:{label:'Max',bw:null,rams:[36,48,64,128]}, ultra:{label:'Ultra',bw:819,rams:[96,256,512]}}}, // M3 Ultra 无 128GB 档
+  m4:{label:'M4', tiers:{base:{label:'标准',bw:120,rams:[16,24,32]}, pro:{label:'Pro',bw:273,rams:[24,48]}, max:{label:'Max',bw:null,rams:[36,48,64,128]}}}, // M4 系列没有 Ultra 版
+  m5:{label:'M5', tiers:{base:{label:'标准',bw:153,rams:[16,24,32]}, pro:{label:'Pro',bw:307,rams:[24,48,64]}, max:{label:'Max',bw:null,rams:[36,48,64,128]}, ultra:{label:'Ultra',bw:1200,rams:[96,256,512]}}}, // M5 Ultra 无 128GB 档
+  m6:{label:'M6', tiers:{base:{label:'标准',bw:null,rams:[16,24,32]}}}, // M6 暂无 Pro/Max/Ultra，高性能档由 M5 Pro/Max 承担
+};
+const ALL_RAMS = [8,16,18,24,32,36,48,64,96,128,192,256,512];
+function chipBW(chip, tier, ram, variant){
+  if(chip==='intel') return CHIPS.intel.bw;
+  const t=CHIPS[chip].tiers[tier];
+  if(!t) return 100;
+  if(t.bw!==null) return t.bw;
+  if(chip==='m3'&&tier==='max') return (variant==='14c' && ram!==128) ? 300 : 400; // 128GB 仅 16 核版
+  if(chip==='m4'&&tier==='max') return ram>=64 ? 546 : 410;   // 40核GPU(546) 仅 64/128GB
+  if(chip==='m5'&&tier==='max') return ram>=48 ? 614 : 460;   // 40核GPU(614) 用于 48GB 及以上
+  if(chip==='m6') return ram===16 ? 153 : 170;                // 16GB 档 153，24/32GB 档 170
+  return 100;
+}
+
+const QUANTS = [
+  {id:'fp16', label:'FP16/BF16', tag:'原始精度·无损', bpw:2.0},
+  {id:'q8',   label:'Q8',        tag:'几乎无损',       bpw:1.06},
+  {id:'q6',   label:'Q6_K',      tag:'很好',           bpw:0.82},
+  {id:'q5',   label:'Q5_K_M',    tag:'好',             bpw:0.70},
+  {id:'q4',   label:'Q4_K_M',    tag:'最常用·推荐',    bpw:0.60},
+  {id:'q3',   label:'Q3_K_M',    tag:'明显变笨',       bpw:0.48},
+  {id:'mlx8', label:'MLX 8bit',  tag:'苹果框架·无损',  bpw:1.06},
+  {id:'mlx4', label:'MLX 4bit',  tag:'苹果框架·推荐',  bpw:0.55},
+];
+const CTXS = [4,8,16,32,64,128]; // k tokens
+const B_PRESETS = [0.5,1.5,4,8,14,32,70];
+
+// KV 缓存：每 1k token 占用（MB，FP16 KV），按参数量分档，主流 GQA 结构
+function kvMB(b){
+  if(b<2)return 55; if(b<4)return 90; if(b<9)return 150; if(b<16)return 200; if(b<40)return 300; return 340;
+}
+
+// 模型库：b=参数量(B)，act=MoE 激活参数(B)，kv=精确 KV MB/1k（可选覆盖），mem=图像类固定占用(GB)
+const MODELS = [
+  // 通用对话
+  {n:'Qwen3-0.6B', b:0.6, t:'chat', hf:'Qwen/Qwen3-0.6B', ms:'Qwen/Qwen3-0.6B', note:'超小钢炮，8GB Mac 也能飞', ctx:32},
+  {n:'Qwen3-1.7B', b:1.7, t:'chat', hf:'Qwen/Qwen3-1.7B', ms:'Qwen/Qwen3-1.7B', note:'轻量对话、随口问答', ctx:32},
+  {n:'Qwen3-4B', b:4, t:'chat', hf:'Qwen/Qwen3-4B', ms:'Qwen/Qwen3-4B', note:'8GB Mac 的甜点位，支持思考模式', ctx:32},
+  {n:'Qwen3-8B', b:8.2, t:'chat', hf:'Qwen/Qwen3-8B', ms:'Qwen/Qwen3-8B', kv:151, note:'16GB Mac 主力，思考/普通双模式', ctx:131},
+  {n:'Qwen3-14B', b:14.8, t:'chat', hf:'Qwen/Qwen3-14B', ms:'Qwen/Qwen3-14B', kv:168, note:'明显更强，24GB 起步舒适', ctx:131},
+  {n:'Qwen3-32B', b:32.5, t:'chat', hf:'Qwen/Qwen3-32B', ms:'Qwen/Qwen3-32B', kv:269, note:'开源第一梯队，48GB 起步', ctx:131},
+  {n:'Qwen2.5-7B-Instruct', b:7.6, t:'chat', hf:'Qwen/Qwen2.5-7B-Instruct', ms:'Qwen/Qwen2.5-7B-Instruct', kv:59, note:'经典稳妥，生态成熟', ctx:32},
+  {n:'Qwen2.5-14B-Instruct', b:14.8, t:'chat', hf:'Qwen/Qwen2.5-14B-Instruct', ms:'Qwen/Qwen2.5-14B-Instruct', kv:202, note:'24GB Mac 舒适档', ctx:32},
+  {n:'Qwen2.5-72B-Instruct', b:72.7, t:'chat', hf:'Qwen/Qwen2.5-72B-Instruct', ms:'Qwen/Qwen2.5-72B-Instruct', kv:336, note:'需要 64GB+，接近云端体验', ctx:32},
+  {n:'GLM-4-9B-Chat', b:9.4, t:'chat', hf:'THUDM/glm-4-9b-chat', ms:'ZhipuAI/glm-4-9b-chat', note:'中文对话老牌选手', ctx:128},
+  {n:'Llama-3.1-8B-Instruct', b:8, t:'chat', hf:'meta-llama/Llama-3.1-8B-Instruct', ms:'LLM-Research/Meta-Llama-3.1-8B-Instruct', kv:134, note:'英文生态最广（下载需同意许可）', ctx:131},
+  {n:'Phi-4', b:14.7, t:'chat', hf:'microsoft/phi-4', ms:null, kv:168, note:'微软小钢炮，数学推理强', ctx:16},
+  {n:'Gemma-3-12B-it', b:12.2, t:'chat', hf:'google/gemma-3-12b-it', ms:null, note:'谷歌出品，多语言好（KV 开销偏大）', ctx:128},
+  {n:'MiniCPM4-8B', b:8.2, t:'chat', hf:'OpenBMB/MiniCPM4-8B', ms:'OpenBMB/MiniCPM4-8B', kv:151, note:'端侧优化，长文本友好', ctx:32},
+  {n:'DeepSeek-R1-Distill-Qwen-7B', b:7.6, t:'chat', hf:'deepseek-ai/DeepSeek-R1-Distill-Qwen-7B', ms:'deepseek-ai/DeepSeek-R1-Distill-Qwen-7B', kv:59, note:'推理小钢炮，会「想一想」再答', ctx:32},
+  {n:'DeepSeek-R1-Distill-Qwen-14B', b:14.8, t:'chat', hf:'deepseek-ai/DeepSeek-R1-Distill-Qwen-14B', ms:'deepseek-ai/DeepSeek-R1-Distill-Qwen-14B', kv:202, note:'推理更强的 14B 版本', ctx:32},
+  {n:'GLM-4.5-Air', b:106, act:12, t:'chat', hf:'zai-org/GLM-4.5-Air', ms:'ZhipuAI/GLM-4.5-Air', note:'MoE：总参 106B，激活 12B，速度接近 12B 但要 96GB 内存', ctx:128},
+  // 代码
+  {n:'Qwen2.5-Coder-7B-Instruct', b:7.6, t:'code', hf:'Qwen/Qwen2.5-Coder-7B-Instruct', ms:'Qwen/Qwen2.5-Coder-7B-Instruct', kv:59, note:'16GB 跑代码补全 / 续写的甜点', ctx:32},
+  {n:'Qwen2.5-Coder-14B-Instruct', b:14.8, t:'code', hf:'Qwen/Qwen2.5-Coder-14B-Instruct', ms:'Qwen/Qwen2.5-Coder-14B-Instruct', kv:202, note:'24GB 上很能打', ctx:32},
+  {n:'Qwen2.5-Coder-32B-Instruct', b:32.5, t:'code', hf:'Qwen/Qwen2.5-Coder-32B-Instruct', ms:'Qwen/Qwen2.5-Coder-32B-Instruct', kv:269, note:'开源代码模型天花板级', ctx:32},
+  {n:'DeepSeek-Coder-V2-Lite', b:15.7, act:2.4, t:'code', hf:'deepseek-ai/DeepSeek-Coder-V2-Lite-Instruct', ms:'deepseek-ai/DeepSeek-Coder-V2-Lite-Instruct', note:'MoE：总参 16B、激活 2.4B，快且省', ctx:128},
+  // 视觉多模态
+  {n:'Qwen2.5-VL-3B-Instruct', b:4.1, t:'vision', hf:'Qwen/Qwen2.5-VL-3B-Instruct', ms:'Qwen/Qwen2.5-VL-3B-Instruct', note:'看图小模型，OCR 不错', ctx:32},
+  {n:'Qwen2.5-VL-7B-Instruct', b:8.3, t:'vision', hf:'Qwen/Qwen2.5-VL-7B-Instruct', ms:'Qwen/Qwen2.5-VL-7B-Instruct', kv:151, note:'看图 + 文档解析主力', ctx:32},
+  {n:'Qwen3-VL-8B-Instruct', b:8.9, t:'vision', hf:'Qwen/Qwen3-VL-8B-Instruct', ms:'Qwen/Qwen3-VL-8B-Instruct', kv:151, note:'新一代视觉模型，视频也能看', ctx:131},
+  {n:'MiniCPM-V-2.6', b:8.5, t:'vision', hf:'openbmb/MiniCPM-V-2_6', ms:'OpenBMB/MiniCPM-V-2_6', kv:151, note:'端侧多模态代表，单图推理强', ctx:32},
+  {n:'InternVL3-8B', b:8.3, t:'vision', hf:'OpenGVLab/InternVL3-8B', ms:'OpenGVLab/InternVL3-8B', kv:151, note:'上海 AI Lab 出品，图表理解好', ctx:32},
+  // 嵌入（RAG / 语义检索）
+  {n:'bge-m3', b:0.57, t:'embed', hf:'BAAI/bge-m3', ms:'BAAI/bge-m3', note:'多语言嵌入，RAG 首选，<2GB 就能跑', ctx:8},
+  {n:'bge-large-zh-v1.5', b:0.33, t:'embed', hf:'BAAI/bge-large-zh-v1.5', ms:'BAAI/bge-large-zh-v1.5', note:'中文嵌入经典款', ctx:1},
+  {n:'Qwen3-Embedding-0.6B', b:0.6, t:'embed', hf:'Qwen/Qwen3-Embedding-0.6B', ms:'Qwen/Qwen3-Embedding-0.6B', note:'2025 新款，效果强', ctx:32},
+  {n:'jina-embeddings-v3', b:0.57, t:'embed', hf:'jinaai/jina-embeddings-v3', ms:null, note:'长文本嵌入', ctx:8},
+  // 语音
+  {n:'Whisper large-v3', b:1.6, t:'asr', hf:'openai/whisper-large-v3', ms:null, note:'语音转文字标杆，多语言', ctx:1},
+  {n:'Whisper large-v3-turbo', b:0.81, t:'asr', hf:'openai/whisper-large-v3-turbo', ms:null, note:'快 6 倍的 large-v3 精简版', ctx:1},
+  {n:'SenseVoiceSmall', b:0.23, t:'asr', hf:'FunAudioLLM/SenseVoiceSmall', ms:'iic/SenseVoiceSmall', note:'中英日韩粤，快且准（魔搭原生）', ctx:1},
+  {n:'Paraformer-large', b:0.22, t:'asr', hf:'funasr/paraformer-zh', ms:'iic/speech_paraformer-large_asr_nat-zh-cn-16k-common-vocab8404-pytorch', note:'中文语音识别老牌，标点都加好', ctx:1},
+  // 图像生成（Draw Things / ComfyUI / DiffusionBee）
+  {n:'SD 1.5', mem:2.5, t:'image', hf:'stable-diffusion-v1-5/stable-diffusion-v1-5', ms:null, note:'最老牌，8GB 也能出图'},
+  {n:'SDXL 1.0', mem:5.5, t:'image', hf:'stabilityai/stable-diffusion-xl-base-1.0', ms:'AI-ModelScope/stable-diffusion-xl-base-1.0', note:'经典高清，16GB 舒适'},
+  {n:'SD3.5-Large', mem:10, t:'image', hf:'stabilityai/stable-diffusion-3.5-large', ms:null, note:'新一代，24GB 舒适（fp8 版约 6GB）'},
+  {n:'FLUX.1-schnell', mem:13, t:'image', hf:'black-forest-labs/FLUX.1-schnell', ms:'MNN/FLUX.1-schnell', note:'出图快、文字渲染好，fp8 版约 7GB'},
+  {n:'Qwen-Image', mem:20, t:'image', hf:'Qwen/Qwen-Image', ms:'Qwen/Qwen-Image', note:'中文文字渲染最强，需要 32GB+'},
+];
+const TYPE_LABELS = {chat:'通用对话', code:'代码', vision:'视觉多模态', embed:'嵌入检索', asr:'语音识别', image:'图像生成'};
+const TYPE_ORDER = ['chat','code','vision','embed','asr','image'];
+
+const FAQ = [
+  ['GGUF、MLX、safetensors 该下哪种？',
+   '<b>GGUF</b>：llama.cpp 生态的格式，Ollama / LM Studio 都直接用它，量化档位最全，<b>大多数人选这个</b>。<b>MLX</b>：苹果自家的推理框架，M 芯片上常比 GGUF 更快，LM Studio 和 mlx-lm 都支持。<b>safetensors</b>：原始 PyTorch 权重，本地跑需要自己转换，除非你要微调或部署，否则不用下。'],
+  ['用什么软件跑最省心？',
+   '<b>Ollama</b>：装好后在终端敲 <code>ollama run qwen3:8b</code> 就能用，最简单。<b>LM Studio</b>：图形界面，内置模型搜索下载（可切到 HF 镜像源），适合不想敲命令的人。<b>llama.cpp</b>：进阶玩家，参数控制最细。三者在 M 芯片上都走 Metal GPU 加速。'],
+  ['想突破 macOS 的显存上限怎么办？',
+   'macOS 默认只把约 67–75% 的统一内存分给 GPU。终端执行 <code>sudo sysctl iogpu.wired_limit_mb=xxxx</code>（单位 MB）可以提高，例如 32GB 机器设 26000。注意给系统留 2–3 GB，否则会内核崩溃；重启后失效（想持久化可写进 /etc/sysctl.conf）。内存 24GB 以下不建议折腾。'],
+  ['MoE 模型的「235B-A22B」是什么意思？',
+   'A 前面是<b>总参数</b>（决定要占多少内存），A 后面是<b>激活参数</b>（决定跑多快）。比如 GLM-4.5-Air 总参 106B：内存按 106B 算（Q4 约 64 GB），速度却像 12B 一样快。MoE 是「人多但每次只派一部分干活」。'],
+  ['Intel 芯片的 Mac 还能跑吗？',
+   '能，但很勉强：没有 Metal GPU 加速，全靠 CPU，7B 模型大约只有 1–3 字/秒。建议最多跑 3B 以下的小模型（或 Whisper 语音转写），正经需求还是用云端 API 或魔搭的免费算力吧。'],
+];
+
+/* ============================================================
+   状态
+============================================================ */
+const store = {
+  get(){ try{ return JSON.parse(localStorage.getItem('macfit')||'{}'); }catch(e){ return {}; } },
+  set(s){ try{ localStorage.setItem('macfit', JSON.stringify(s)); }catch(e){} },
+};
+const state = Object.assign({chip:'m4', tier:'base', ram:16, b:8.2, quant:'q4', ctxk:8, variant:'16c', mode:'strict'}, store.get());
+// 载入旧存档时校验：芯片/档位/内存必须真实存在（避免旧数据或无效组合）
+(function sanitize(){
+  if(!CHIPS[state.chip]) state.chip='m4';
+  if(state.chip!=='intel'){
+    const tiers=CHIPS[state.chip].tiers;
+    if(!tiers[state.tier]) state.tier=Object.keys(tiers)[0];
+    const rams=tiers[state.tier].rams;
+    if(!rams.includes(state.ram)) state.ram=rams.reduce((a,b)=>Math.abs(b-state.ram)<Math.abs(a-state.ram)?b:a);
+    if(state.chip==='m3'&&state.tier==='max'&&state.variant!=='14c'&&state.variant!=='16c') state.variant='16c';
+  }
+  if(state.mode!=='lenient') state.mode='strict';
+})();
+let remote = {kv:null, ctxMax:null, source:null, act:null}; // 在线识别到的精确值
+
+/* ============================================================
+   计算核心
+============================================================ */
+function machine(){
+  if(state.chip==='intel'){
+    return {intel:true, bw:CHIPS.intel.bw, ram:state.ram};
+  }
+  const bw = chipBW(state.chip, state.tier, state.ram, state.variant);
+  return {intel:false, bw, ram:state.ram};
+}
+function gpuAvail(ram, intel, mode){
+  // 保守口径：macOS 默认 GPU 上限（小内存约 67%，大内存约 75%）；宽松口径：sysctl 上调至约 90%
+  let ratio, reserve;
+  if(intel){ ratio=null; reserve=1.0; }
+  else if(mode==='lenient'){ ratio=0.90; reserve=1.6; }
+  else { ratio=ram<=8?0.67:ram<=36?0.72:0.75; reserve=ram<=16?1.0:1.5; }
+  const limit = ram*(intel?0.6:ratio);
+  return {limit, avail:limit-reserve, reserve, ratio};
+}
+function calcModel({b, act, bpw, ctxk, kind, kvOverride}){
+  // kind: 'llm' | 'weights'（嵌入/语音，无 KV）
+  const weights = b*bpw;
+  let kv = 0, ov = 0;
+  if(kind==='llm'){
+    kv = (kvOverride ?? kvMB(b)) * ctxk / 1000;
+    ov = 0.35 + weights*0.03 + ctxk*0.02;
+  } else {
+    ov = 0.15 + weights*0.02;
+  }
+  return {weights, kv, ov, total: weights+kv+ov};
+}
+function verdictOf(total, avail){
+  const r = total/avail;
+  if(r<=0.75) return 'good';
+  if(r<=0.95) return 'warn';
+  return 'bad';
+}
+function speedEst(weightsGB, activeB, bpw, machine){
+  if(machine.intel) return Math.max(0.5, Math.min(4, 22/weightsGB));
+  const bytes = (activeB ? activeB*bpw : weightsGB); // MoE 只读激活部分
+  return 0.65 * machine.bw / bytes;
+}
+function speedLabel(t, intel){
+  if(intel) return 'CPU 极慢';
+  if(t>=15) return '飞快';
+  if(t>=8) return '流畅';
+  if(t>=3) return '能用，有耐心';
+  return '很慢';
+}
+function maxBFor(bpw, ctxk, avail, machine){
+  // 对数扫描找最大可跑参数量（LLM）；推荐值按 85% 预算留安全余量
+  const budget = avail*0.85;
+  let best = 0;
+  for(let i=0; i<=200; i++){
+    const b = 0.3 * Math.pow(700/0.3, i/200);
+    const c = calcModel({b, bpw, ctxk, kind:'llm'});
+    if(c.total <= budget) best = b;
+    else break;
+  }
+  return best;
+}
+function minRamFor(total, intel){
+  const RAMS = [8,16,24,32,36,48,64,96,128,192,256,512]; // Apple 实际内存档位
+  for(const r of RAMS){
+    if(gpuAvail(r, intel, state.mode).avail >= total) return r;
+  }
+  return null;
+}
+
+/* ============================================================
+   链接构造
+============================================================ */
+const MS_SEARCH = q => `https://modelscope.cn/models?name=${encodeURIComponent(q)}`;
+const HF_SEARCH = q => `https://huggingface.co/models?search=${encodeURIComponent(q)}`;
+const MIRROR_SEARCH = q => `https://hf-mirror.com/models?search=${encodeURIComponent(q)}`;
+const MS_MODEL = id => `https://modelscope.cn/models/${id}`;
+const HF_MODEL = id => `https://huggingface.co/${id}`;
+
+/* ============================================================
+   渲染：① 机器
+============================================================ */
+const $ = id => document.getElementById(id);
+function segRender(el, items, cur, onPick){
+  el.innerHTML='';
+  items.forEach(it=>{
+    const b=document.createElement('button');
+    b.type='button'; b.textContent=it.label; b.value=it.value;
+    b.setAttribute('aria-pressed', String(it.value===cur));
+    if(it.disabled) b.disabled=true;
+    if(it.title) b.title=it.title;
+    b.onclick=()=>onPick(it.value);
+    el.appendChild(b);
+  });
+}
+function renderMachine(){
+  const c = CHIPS[state.chip];
+  if(state.chip!=='intel' && !c.tiers[state.tier]) state.tier=Object.keys(c.tiers)[0]; // 兜底无效档位
+  const nearestRam = rams => rams.reduce((a,b)=>Math.abs(b-state.ram)<Math.abs(a-state.ram)?b:a);
+  segRender($('seg-chip'), Object.keys(CHIPS).map(k=>({
+    value:k, label:CHIPS[k].label,
+    title: k==='m4' ? 'M4 系列没有 Ultra 版' : k==='m6' ? 'M6 目前只有标准版' : (k==='m3'||k==='m5') ? 'Ultra 无 128GB 档' : null,
+  })), state.chip, v=>{
+    state.chip=v;
+    if(v!=='intel'){
+      const tiers=CHIPS[v].tiers;
+      if(!tiers[state.tier]) state.tier=Object.keys(tiers)[0];
+      state.ram=nearestRam(tiers[state.tier].rams);
+    }
+    saveRender();
+  });
+  const singleTier = state.chip!=='intel' && Object.keys(c.tiers).length===1;
+  const hideTier = state.chip==='intel' || singleTier;
+  $('tier-label').style.display = hideTier ? 'none':'';
+  $('seg-tier').style.display = hideTier ? 'none':'';
+  if(!hideTier){
+    const tiers=c.tiers;
+    segRender($('seg-tier'), Object.keys(tiers).map(k=>({
+      value:k, label:tiers[k].label,
+      title: state.chip==='m3'&&k==='max' ? '14 核版 300 GB/s · 16 核版 400 GB/s' : null,
+    })), state.tier, v=>{
+      state.tier=v;
+      state.ram=nearestRam(tiers[v].rams);
+      saveRender();
+    });
+  }
+  // M3 Max 双版本带宽选择（128GB 仅 16 核版）
+  const showVariant = state.chip==='m3' && state.tier==='max';
+  $('variant-label').style.display = showVariant ? '':'none';
+  $('seg-variant').style.display = showVariant ? 'flex':'none';
+  if(showVariant){
+    if(state.ram===128) state.variant='16c';
+    segRender($('seg-variant'), [
+      {value:'14c', label:'14 核 · 300 GB/s', disabled:state.ram===128},
+      {value:'16c', label:'16 核 · 400 GB/s'},
+    ], state.variant, v=>{ state.variant=v; saveRender(); });
+  }
+  // 计算口径：保守（系统默认）/ 宽松（sysctl 上调 GPU 上限后）
+  segRender($('seg-mode'), [
+    {value:'strict', label:'保守 · 系统默认'},
+    {value:'lenient', label:'宽松 · sysctl 上调后'},
+  ], state.mode, v=>{ state.mode=v; saveRender(); });
+  // 内存：只渲染该机型出厂提供的档位，不展示不存在的配置
+  const supported = state.chip==='intel' ? CHIPS.intel.rams : c.tiers[state.tier].rams;
+  segRender($('seg-ram'), supported.map(r=>({value:r,label:r+' GB'})), state.ram, v=>{ state.ram=v; saveRender(); });
+  let hint;
+  if(state.chip==='intel') hint='Intel Mac 无统一内存（64GB 档对应 2019 款 16 英寸 MacBook Pro）';
+  else if(state.chip==='m6') hint='M6 目前只有标准版（16GB 档 153 GB/s，24/32GB 档 170 GB/s）；高性能机型使用 M5 Pro / M5 Max';
+  else hint=`${c.label} ${c.tiers?.[state.tier]?.label||''} 出厂可选内存：${supported.join(' / ')} GB`;
+  $('ram-hint').textContent = hint;
+
+  const m = machine();
+  const g = gpuAvail(m.ram, m.intel, state.mode);
+  $('machine-strip').innerHTML = `
+    <div><dt>${m.intel?'CPU':'GPU'} 可用内存上限</dt><dd>${g.limit.toFixed(1)} <small>GB${!m.intel && state.mode==='strict'?'（默认）':''}</small></dd></div>
+    <div class="key"><dt>建议模型总占用</dt><dd>${g.avail.toFixed(1)} <small>GB</small></dd></div>
+    <div><dt>内存带宽</dt><dd>${m.bw.toFixed(m.bw<1000?1:0)} <small>GB/s${m.intel?' · 无 Metal 加速':''}</small></dd></div>`;
+  const ratioLine = m.intel
+    ? `× Intel Mac 保守系数 60%（无 GPU 统一内存，按 CPU 可用估）→ ${(m.ram*0.6).toFixed(1)} GB`
+    : `× GPU 内存上限 ${Math.round(g.ratio*100)}%${state.mode==='lenient'?'（sysctl 上调后）':'（macOS 默认）'} → ${g.limit.toFixed(1)} GB`;
+  $('calc-lines').innerHTML = [
+    `统一内存 ${m.ram} GB`,
+    ratioLine,
+    `− 系统与常驻应用预留 ${g.reserve.toFixed(1)} GB${state.mode==='lenient'?'（上限拉高后多留，防系统崩溃）':''}`,
+    `= 建议模型总占用 ≈ <b>${g.avail.toFixed(1)} GB</b>`,
+  ].join('<br>');
+}
+
+/* ============================================================
+   渲染：② 模型参数
+============================================================ */
+function renderParams(){
+  segRender($('seg-b'), B_PRESETS.map(v=>({value:String(v),label:v<1?v.toFixed(1)+'B':v+'B'})), String(state.b), v=>{
+    state.b=parseFloat(v); $('b-input').value=state.b; saveRender();
+  });
+  segRender($('seg-quant'), QUANTS.map(q=>({value:q.id,label:q.label})), state.quant, v=>{ state.quant=v; saveRender(); });
+  segRender($('seg-ctx'), CTXS.map(k=>({value:String(k),label:k>=1024?Math.round(k/1024*10)/10+'M':k+'k'})), String(state.ctxk), v=>{ state.ctxk=parseInt(v); saveRender(); });
+  $('b-input').value = state.b;
+}
+$('b-input').addEventListener('change', e=>{
+  let v=parseFloat(e.target.value);
+  if(isNaN(v)||v<=0) v=0.3; v=Math.min(700,Math.max(0.3,v));
+  state.b=Math.round(v*10)/10; saveRender();
+});
+
+/* ============================================================
+   在线识别 + 名称解析
+============================================================ */
+function parseInput(raw){
+  let s=raw.trim();
+  let id=null, host=null;
+  let m=s.match(/(?:huggingface\.co|hf-mirror\.com)\/([\w.\-]+\/[\w.\-]+)/);
+  if(m){id=m[1];host='hf';}
+  if(!id){ m=s.match(/modelscope\.cn\/models\/([\w.\-]+\/[\w.\-]+)/); if(m){id=m[1];host='ms';} }
+  if(!id && /^[\w.\-]+\/[\w.\-]+$/.test(s) && !/\s/.test(s)){ id=s; }
+  const base = (id? id.split('/')[1] : s.replace(/\.(gguf|safetensors)$/i,'')).replace(/[-_.]?GGUF$/i,'');
+  // 参数量
+  let b=null, act=null;
+  const bRe=/(\d+(?:\.\d+)?)\s*[bB](?![a-zA-Z0-9])/g; let mm, first=null;
+  while((mm=bRe.exec(base))!==null){ if(first===null) first=parseFloat(mm[1]); }
+  const aRe=/[Aa](\d+(?:\.\d+)?)\s*[bB](?![a-zA-Z0-9])/;
+  if(aRe.test(base)){ act=base.match(aRe)[1]*1; b=first; }
+  else if(first!==null) b=first;
+  // 量化
+  let quant=null;
+  if(/(?:^|[-_.])(?:IQ)?Q2_K/i.test(base)) quant='q2q3';
+  else if(/(?:^|[-_.])(?:IQ)?Q3/i.test(base)) quant='q3';
+  else if(/(?:^|[-_.])(?:IQ)?Q4/i.test(base)) quant='q4';
+  else if(/(?:^|[-_.])(?:IQ)?Q5/i.test(base)) quant='q5';
+  else if(/(?:^|[-_.])(?:IQ)?Q6/i.test(base)) quant='q6';
+  else if(/(?:^|[-_.])Q8|INT8/i.test(base)) quant='q8';
+  else if(/F(?:P)?16|BF16/i.test(base)) quant='fp16';
+  else if(/4\s*bit/i.test(base)) quant='mlx4';
+  else if(/8\s*bit/i.test(base)) quant='mlx8';
+  // 类型
+  let kind='chat';
+  if(/vl|vision|omni|internvl|minicpm-v/i.test(base)) kind='vision';
+  else if(/coder/i.test(base)) kind='code';
+  else if(/embed|bge|gte|e5-|jina/i.test(base)) kind='embed';
+  else if(/whisper|sensevoice|paraformer|asr/i.test(base)) kind='asr';
+  else if(/flux|diffusion|sdxl|stable-diffusion|sd3|qwen-image/i.test(base)) kind='image';
+  return {id, host, base, b, act, quant, kind};
+}
+async function fetchRemote(id, statusEl){
+  const ctrl=new AbortController(); const t=setTimeout(()=>ctrl.abort(),6000);
+  try{
+    statusEl.innerHTML='正在联网核对模型信息…';
+    const r=await fetch(`https://hf-mirror.com/api/models/${id}`,{signal:ctrl.signal});
+    clearTimeout(t);
+    if(!r.ok) throw new Error('HTTP '+r.status);
+    const j=await r.json();
+    let b=null;
+    if(j.safetensors && j.safetensors.total) b=+(j.safetensors.total/1e9).toFixed(2);
+    const tag=j.pipeline_tag||'';
+    let kind = tag.includes('image-text')||tag.includes('visual') ? 'vision'
+      : tag==='text-generation' ? 'chat'
+      : tag==='feature-extraction' ? 'embed'
+      : tag.includes('speech')||tag.includes('asr') ? 'asr' : null;
+    // config.json 精确 KV / 上下文
+    let kv=null, ctxMax=null, layers=null;
+    try{
+      const r2=await fetch(`https://hf-mirror.com/${id}/resolve/main/config.json`,{signal:AbortSignal.timeout ? AbortSignal.timeout(6000):undefined});
+      if(r2.ok){
+        const cfg=await r2.json();
+        if(cfg.max_position_embeddings) ctxMax=cfg.max_position_embeddings;
+        const L=cfg.num_hidden_layers, hs=cfg.hidden_size, nh=cfg.num_attention_heads;
+        const kvh=cfg.num_key_value_heads||nh;
+        const hd=cfg.head_dim || (nh? hs/nh : null);
+        if(L&&kvh&&hd) kv=+(0.0041*L*kvh*hd).toFixed(0);
+      }
+    }catch(e){}
+    return {b, kind, kv, ctxMax, source:'online', tags:j.tags||[]};
+  }catch(e){
+    clearTimeout(t);
+    return null;
+  }
+}
+$('parse-btn').onclick=async()=>{
+  const inp=$('parse-input'), st=$('parse-status');
+  const raw=inp.value.trim();
+  if(!raw){ st.innerHTML='<span class="bad">请先粘贴模型链接或名称</span>'; return; }
+  const p=parseInput(raw);
+  // 先按名称落地
+  if(p.b){ state.b=p.b; remote.act=p.act||null; }
+  if(p.quant){ state.quant = p.quant==='q2q3' ? 'q3' : p.quant; }
+  else if(p.b){ state.quant='q4'; } // 名称里没写量化时，按社区最常下载的 Q4_K_M 估算
+  if(p.kind==='chat'||p.kind==='code'||p.kind==='vision'){ state.ctxk = 8; }
+  saveRender();
+  st.innerHTML = p.b
+    ? `<span class="ok">已按名称解析：</span>约 ${p.b}B 参数${p.act?` · MoE 激活 ${p.act}B`:''}${p.quant?` · ${p.quant}`:''}${p.kind!=='chat'?` · ${TYPE_LABELS[p.kind]}`:''}，正在联网核对…`
+    : '正在联网核对…';
+  if(p.id){
+    const r=await fetchRemote(p.id, st);
+    if(r){
+      if(r.b){ state.b=r.b; }
+      if(r.kv) remote.kv=r.kv;
+      if(r.ctxMax){ remote.ctxMax=r.ctxMax; const snap=[4,8,16,32,64,128].reduce((a,c)=>Math.abs(c-r.ctxMax/1000)<Math.abs(a-r.ctxMax/1000)?c:a,8); state.ctxk=snap; }
+      if(r.kind) p.kind=r.kind;
+      remote.source='online';
+      saveRender();
+      st.innerHTML=`<span class="ok">已联网核对（HF 镜像）：</span>${r.b?`约 ${r.b}B 参数 · `:''}${r.ctxMax?`上下文 ${(r.ctxMax/1000).toFixed(0)}k · `:''}${r.kv?`KV 缓存精确计算 · `:''}${TYPE_LABELS[p.kind]||'语言模型'}`;
+      return;
+    }
+    st.innerHTML=`<span class="bad">联网不可达（或仓库不存在）</span>，已按名称解析：约 ${p.b||'?'}B 参数。可以直接使用下方结果。`;
+  } else {
+    st.innerHTML = p.b
+      ? `<span class="ok">已按名称解析：</span>约 ${p.b}B 参数${p.act?` · MoE 激活 ${p.act}B`:''}。粘贴完整仓库链接（如 Qwen/Qwen3-8B）可联网核对更精确。`
+      : '<span class="bad">没认出参数量。</span>试试完整模型名，如 <b>Qwen/Qwen3-8B</b> 或 <b>Qwen3-8B-GGUF</b>';
+  }
+};
+$('parse-input').addEventListener('keydown',e=>{ if(e.key==='Enter') $('parse-btn').click(); });
+
+/* ============================================================
+   渲染：③ 结果
+============================================================ */
+function renderVerdict(){
+  const q = QUANTS.find(x=>x.id===state.quant);
+  const m = machine();
+  const g = gpuAvail(m.ram, m.intel, state.mode);
+  const isLLM = true; // 计算器面向 LLM/VLM（权重+KV）
+  const kind = 'llm';
+  const c = calcModel({b:state.b, act:remote.act, bpw:q.bpw, ctxk:state.ctxk, kind, kvOverride:remote.kv});
+  const v = verdictOf(c.total, g.avail);
+  const sp = speedEst(c.weights, remote.act, q.bpw, m);
+
+  const badges={good:['v-good','流畅','跑得动，还有余量'],warn:['v-warn','吃力','能跑，但要小心'],bad:['v-bad','跑不动','内存不够了']};
+  const [bc,bt,bh]=badges[v];
+  const badge=$('v-badge'); badge.className='verdict-badge '+bc; badge.textContent=bt;
+
+  const chipName = m.intel ? `Intel Mac（${m.ram}GB）` : `${CHIPS[state.chip].label} ${CHIPS[state.chip].tiers?.[state.tier]?.label||''}（${m.ram}GB）`;
+  $('v-head').textContent = v==='good'
+    ? `${chipName} 跑 ${fmtB(state.b)}B ${q.label} 很轻松`
+    : v==='warn'
+      ? `${chipName} 勉强能跑 ${fmtB(state.b)}B ${q.label}`
+      : `${chipName} 跑不动 ${fmtB(state.b)}B ${q.label}`;
+  const notes={
+    good:`总占用约 <b>${c.total.toFixed(1)} GB</b>，上限 ${g.avail.toFixed(1)} GB，剩余空间够开其他应用。预估速度 <b>${sp.toFixed(1)} 字/秒</b>（${speedLabel(sp,m.intel)}）。`,
+    warn:`总占用约 <b>${c.total.toFixed(1)} GB</b>，贴着 ${g.avail.toFixed(1)} GB 的上限。跑之前关掉大型应用，或把上下文降到 4k、量化降到更低一档。预估速度 ${sp.toFixed(1)} 字/秒。`,
+    bad:`需要约 <b>${c.total.toFixed(1)} GB</b>，超出 ${g.avail.toFixed(1)} GB 的可用上限。${m.intel?'Intel Mac 建议 3B 以下的小模型，或改用云端 API。':'降到 Q4/Q3 量化、减小上下文，或换更小的参数量——见下方推荐。'}`
+  };
+  $('v-note').innerHTML=notes[v];
+
+  // 仪表
+  const scale = Math.max(g.limit, c.total) * 1.02;
+  const pct = x => Math.min(100, x/scale*100);
+  const fill=$('gauge-fill');
+  fill.style.width = Math.min(100, c.total/scale*100)+'%';
+  $('gs-w').style.width=(c.weights/c.total*100)+'%';
+  $('gs-k').style.width=(c.kv/c.total*100)+'%';
+  $('gs-o').style.width=(c.ov/c.total*100)+'%';
+  $('gauge-limit').style.left=pct(g.avail)+'%';
+  const metaRight=$('gauge-meta').children[1]; metaRight.textContent=`统一内存 ${m.ram} GB`;
+  $('g-left').textContent=`占用 ${c.total.toFixed(1)} GB`;
+  const tip=$('g-overflow');
+  if(c.total>g.avail){ tip.hidden=false; tip.textContent=`超出 ${(c.total-g.avail).toFixed(1)} GB`; }
+  else tip.hidden=true;
+  $('g-legend-tail').innerHTML=`<i style="background:var(--ink);width:2px;height:12px;border-radius:1px"></i>可用上限 ${g.avail.toFixed(1)} GB`;
+
+  // 明细
+  const rows=[
+    ['模型权重', `${c.weights.toFixed(1)} GB`],
+    state.ctxk&&kind==='llm'?['上下文缓存', `${c.kv.toFixed(1)} GB`]:null,
+    ['运行开销', `${c.ov.toFixed(1)} GB`],
+    ['合计需要', `${c.total.toFixed(1)} GB`],
+    ['可用上限', `${g.avail.toFixed(1)} GB`],
+    ['预估速度', `<span class="speed-desc">${sp.toFixed(1)} 字/秒 · ${speedLabel(sp,m.intel)}</span>`],
+  ].filter(Boolean);
+  $('detail-grid').innerHTML=rows.map(([k,val])=>`<div><dt>${k}</dt><dd>${val}</dd></div>`).join('');
+
+  // 推荐方案
+  let rec='';
+  if(v!=='good'){
+    const mq=maxBFor(0.60, state.ctxk, g.avail, m);
+    const mq8=maxBFor(0.82, state.ctxk, g.avail, m);
+    rec = m.intel
+      ? `这台 Mac 建议跑 <b>3B 以下</b>小模型（如 Qwen3-1.7B），或直接用魔搭的云端免费算力。`
+      : `保持当前上下文，这台机器跑 <b class="mono">${mq.toFixed(1)}B @ Q4</b> 最稳（Q6 可跑到约 ${mq8.toFixed(1)}B）。上下文降到 4k 还能再大一点。`;
+  } else {
+    const nextQ=QUANTS.find(x=>x.bpw<q.bpw && calcModel({b:state.b,bpw:x.bpw,ctxk:state.ctxk,kind:'llm',kvOverride:remote.kv}).total<=g.avail);
+    const bigger=maxBFor(0.60, state.ctxk, g.avail, m);
+    rec = `当前方案不错。${nextQ?`还想更省可以用 <b>${nextQ.label}</b>；`:''}同上下文下 Q4 最多可跑到 <b class="mono">${bigger.toFixed(1)}B</b>。`;
+  }
+  const minRam=minRamFor(c.total, m.intel);
+  const ramLine = minRam===null
+    ? '没有 Mac 能跑它（已超出最大内存机型）'
+    : `这个配置的模型至少需要 <b>${minRam} GB</b> 统一内存的 Apple Silicon Mac${minRam<=m.ram&&!m.intel?'（你的够用）':m.intel?'':''}`;
+  $('rec-box').innerHTML=`<span class="rec-tag">建议</span>${rec}<div class="rec-min">最低门槛：${ramLine}。</div>`;
+
+  // 可调节空间：把每个旋钮能省多少 GB 摆出来（GGUF 与 MLX 各自成阶梯，降档建议不跨框架）
+  const GGUF=['fp16','q8','q6','q5','q4','q3'], MLX=['mlx8','mlx4'];
+  const ladder = state.quant.startsWith('mlx') ? MLX : GGUF;
+  const items=[];
+  const qi=ladder.indexOf(state.quant);
+  if(qi>=0 && qi<ladder.length-1){
+    const cur=QUANTS.find(x=>x.id===state.quant), nxt=QUANTS.find(x=>x.id===ladder[qi+1]);
+    items.push(`量化降一档（${cur.label} → ${nxt.label}）：权重省约 <b>${(c.weights - state.b*nxt.bpw).toFixed(1)} GB</b>`);
+  }
+  const ci=CTXS.indexOf(state.ctxk);
+  if(ci>0){
+    const nxtK=CTXS[ci-1];
+    items.push(`上下文 ${state.ctxk}k → ${nxtK}k：KV 缓存省约 <b>${(c.kv*(1-nxtK/state.ctxk)).toFixed(1)} GB</b>`);
+  }
+  if(state.mode==='strict'){
+    const gl=gpuAvail(m.ram, m.intel, 'lenient');
+    items.push(`切到宽松口径（sysctl 上调 GPU 上限）：可用上限 +<b>${(gl.avail-g.avail).toFixed(1)} GB</b>`);
+  } else {
+    items.push('当前已是宽松口径；若系统出现卡顿不稳，请切回保守口径');
+  }
+  if(!items.length) items.push('当前组合已是最省配置——再想小只能换参数量更小的模型');
+  $('levers').innerHTML=`<div class="lt">这些旋钮能腾出多少空间</div><ul>${items.map(x=>`<li>${x}</li>`).join('')}</ul>`;
+
+  // 量化对比表
+  const rowsQ=QUANTS.map(qx=>{
+    const cx=calcModel({b:state.b, bpw:qx.bpw, ctxk:state.ctxk, kind:'llm', kvOverride:remote.kv});
+    const vx=verdictOf(cx.total, g.avail);
+    const spx=speedEst(cx.weights, remote.act, qx.bpw, m);
+    const fit={good:['fit-good','✓ 流畅'],warn:['fit-warn','△ 吃力'],bad:['fit-bad','✗ 不够']}[vx];
+    return `<tr class="${qx.id===state.quant?'current':''}">
+      <td>${qx.label}<span class="tag">${qx.tag}</span></td>
+      <td>${cx.weights.toFixed(1)} GB</td>
+      <td>${cx.total.toFixed(1)} GB</td>
+      <td><span class="${fit[0]}">${fit[1]}</span></td>
+      <td>${spx.toFixed(1)} 字/秒</td></tr>`;
+  }).join('');
+  $('quant-tbody').innerHTML=rowsQ;
+  $('quant-note').textContent = m.intel
+    ? 'Intel Mac 无 GPU 加速，上表速度按 CPU 估算，仅供参考。'
+    : '速度按内存带宽估算（解码阶段），实测一般 ±30% 浮动；MLX 框架通常还会更快一些。';
+
+  // 外链（参数量归一到社区通用规格，搜索命中率高）
+  const COMMON_B=[0.5,1.5,2,3,4,5,7,8,9,12,14,16,20,24,32,40,48,56,70,72,90,110,235];
+  let nearB=COMMON_B[0];
+  for(const cb of COMMON_B) if(Math.abs(cb-state.b)<Math.abs(nearB-state.b)) nearB=cb;
+  const ggq=`${nearB}B GGUF`;
+  $('lk-ms').href = MS_SEARCH(ggq);
+  $('lk-hf').href = HF_SEARCH(ggq);
+  $('lk-mirror').href = MIRROR_SEARCH(ggq);
+}
+function fmtB(b){ return b<1 ? b.toFixed(1) : Math.round(b*10)/10; }
+
+/* ============================================================
+   渲染：④ 模型清单
+============================================================ */
+let typeFilter='chat';
+function renderTypeFilter(){
+  segRender($('seg-type'), [{value:'all',label:'全部'},...TYPE_ORDER.map(t=>({value:t,label:TYPE_LABELS[t]}))], typeFilter, v=>{ typeFilter=v; renderList(); });
+}
+function modelFit(md, machine){
+  // 返回 {v:'good'|'warn'|'bad', need:'~xGB', minRam}
+  const g=gpuAvail(machine.ram, machine.intel, state.mode);
+  if(md.t==='image'){
+    const need=md.mem; const v=verdictOf(need, g.avail);
+    return {v, need:`约 ${need} GB`, minRam:minRamFor(need, machine.intel), fixed:true};
+  }
+  const isWeights = md.t==='embed'||md.t==='asr';
+  const c=calcModel({b:md.b, bpw:0.60, ctxk:isWeights?0:8, kind:isWeights?'weights':'llm', kvOverride:md.kv});
+  if(isWeights){
+    // 嵌入/语音：额外给推理框架留 1GB
+    const need=c.total+1; const v=verdictOf(need, g.avail);
+    return {v, need:`约 ${need.toFixed(1)} GB`, minRam:minRamFor(need, machine.intel)};
+  }
+  const v=verdictOf(c.total, g.avail);
+  return {v, need:`约 ${c.total.toFixed(1)} GB`, minRam:minRamFor(c.total, machine.intel)};
+}
+function renderList(){
+  const m=machine();
+  const list=MODELS.filter(x=>typeFilter==='all'||x.t===typeFilter);
+  if(!list.length){ $('model-list').innerHTML='<div class="list-empty">这个分类下暂时没有条目。</div>'; return; }
+  $('model-list').innerHTML=list.map(md=>{
+    const f=modelFit(md,m);
+    const fitMap={good:['var(--good-soft)','var(--good)','✓ 流畅'],warn:['var(--warn-soft)','var(--warn)','△ 吃力'],bad:['var(--bad-soft)','var(--bad)','✗ 跑不动']};
+    const [bg,fg,ft]=fitMap[f.v];
+    const ggq=`${md.n} GGUF`;
+    const size = md.t==='image' ? `固定占用 ${md.mem} GB` : md.t==='embed'||md.t==='asr' ? `${md.b.toFixed(2)}B · 很小` : `${fmtB(md.b)}B${md.act?`（激活 ${md.act}B）`:''} · Q4 约 ${(md.b*0.6).toFixed(1)} GB`;
+    const minRamLine = f.minRam ? `最低 ${f.minRam} GB 内存` : '超出最大内存机型';
+    return `<div class="model-row">
+      <div class="model-name">${md.n}<span class="badge" style="background:${bg};color:${fg}">${ft}</span></div>
+      <div class="model-links">
+        ${md.ms?`<a href="${MS_MODEL(md.ms)}" target="_blank" rel="noopener">魔搭</a>`:`<a href="${MS_SEARCH(md.n)}" target="_blank" rel="noopener">魔搭·搜</a>`}
+        ${md.t!=='image'?`<a href="${HF_SEARCH(ggq)}" target="_blank" rel="noopener">GGUF</a>`:''}
+        <a href="${HF_MODEL(md.hf)}" target="_blank" rel="noopener">HF</a>
+      </div>
+      <div class="model-meta"><span>${TYPE_LABELS[md.t]}</span><span>${size}</span><span>${minRamLine}</span></div>
+      <div class="model-note">${md.note}</div>
+    </div>`;
+  }).join('');
+}
+
+/* ============================================================
+   渲染：⑤ FAQ
+============================================================ */
+function renderFaq(){
+  $('faq').innerHTML=FAQ.map(([q,a])=>`<details><summary>${q}</summary><div class="faq-body">${a}</div></details>`).join('');
+}
+
+/* ============================================================
+   装配
+============================================================ */
+function saveRender(){
+  store.set({chip:state.chip,tier:state.tier,ram:state.ram,b:state.b,quant:state.quant,ctxk:state.ctxk,variant:state.variant,mode:state.mode});
+  renderMachine(); renderParams(); renderVerdict(); renderList();
+}
+renderTypeFilter();
+renderFaq();
+saveRender();
+</script>
+</body>
+</html>
