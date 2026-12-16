@@ -41,6 +41,7 @@ Choisissez votre appareil, puis le modèle que vous souhaitez lancer : la page c
 ## Fonctionnalités
 
 - **Interface multilingue** : basculez entre 11 langues depuis le coin supérieur droit (chinois simplifié et traditionnel, anglais, japonais, coréen, russe, français, espagnol, allemand, portugais, italien) ; les packs de langue se chargent à la demande.
+- **Inférence distribuée sur plusieurs Mac** : choisissez une, deux ou jusqu'à six machines et configurez chacune séparément ; la mémoire est cumulée à 90 % et la vitesse est estimée d'après la machine la plus lente, pondérée par l'interconnexion (Thunderbolt / 10GbE / WiFi).
 - **Appareils couverts** : Mac (toute la gamme Apple Silicon M1–M6, spécifications vérifiées d'après le site officiel d'Apple en 2026-12, y compris les M3 Max 14 / 16 cœurs et les différences de paliers de mémoire), iPad (Pro M5 / Air M4 / mini 8 / entrée de gamme), iPhone (séries 18 Pro / 17 Pro / Air / 17 / 16)
 - **Détail de la formule du plafond mémoire** : les Mac gèrent deux modes, prudent et souple (sysctl) ; iPhone et iPad sont estimés d'après la mémoire disponible pour l'app au premier plan (8GB≈4GB, 12GB≈6.5GB, 16GB≈10GB)
 - **Glossaire** : définitions et conseils de choix pour le nombre de paramètres, la quantification et la fenêtre de contexte

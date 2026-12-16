@@ -41,6 +41,7 @@ Elige tu dispositivo y luego el modelo que quieres ejecutar: la página calcula 
 ## Funciones
 
 - **Interfaz multilingüe**: cambia entre 11 idiomas desde la esquina superior derecha (chino simplificado y tradicional, inglés, japonés, coreano, ruso, francés, español, alemán, portugués, italiano); los paquetes de idioma se cargan bajo demanda.
+- **Inferencia distribuida en varios Mac**: elige una, dos o hasta seis máquinas y configura cada una por separado; la memoria se suma al 90 % y la velocidad se estima a partir de la máquina más lenta, con un descuento según la interconexión (Thunderbolt / 10GbE / WiFi).
 - **Dispositivos cubiertos**: Mac (toda la gama Apple Silicon M1–M6, con especificaciones contrastadas con la web oficial de Apple en 2026-12, incluidas las variantes del M3 Max de 14 / 16 núcleos y las diferencias entre niveles de memoria), iPad (Pro M5 / Air M4 / mini 8 / gama de entrada), iPhone (series 18 Pro / 17 Pro / Air / 17 / 16)
 - **El límite de memoria, con la fórmula a la vista**: en Mac hay dos criterios, conservador y flexible (sysctl); en iPhone / iPad se estima a partir de la memoria disponible para la app en primer plano (8GB≈4GB, 12GB≈6.5GB, 16GB≈10GB)
 - **Glosario**: definiciones y consejos de elección sobre número de parámetros, cuantización y ventana de contexto

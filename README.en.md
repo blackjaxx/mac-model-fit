@@ -41,6 +41,7 @@ Pick your device, pick a model, and the page works out how much usable memory it
 ## Features
 
 - **Multilingual UI**: switch between 11 languages from the top-right corner (Simplified and Traditional Chinese, English, Japanese, Korean, Russian, French, Spanish, German, Portuguese, Italian); language packs load on demand.
+- **Multi-Mac distributed inference**: pick one, two or up to six Macs and configure each one separately; memory is pooled at 90% and speed is estimated from the slowest machine, discounted by the interconnect (Thunderbolt / 10GbE / WiFi).
 - **Devices**: Macs (all Apple Silicon M1–M6, specs checked against Apple's site in 2026-12, including M3 Max 14/16-core and RAM tier differences), iPads (Pro M5 / Air M4 / mini 8 / entry), iPhones (18 Pro / 17 Pro / Air / 17 / 16 series)
 - **Memory budget shown as a formula**: Macs support strict and lenient modes (sysctl); iPhones and iPads use frontmost-app memory heuristics (8GB≈4GB, 12GB≈6.5GB, 16GB≈10GB)
 - **Plain-language explainers** for parameter count, quantization and context length

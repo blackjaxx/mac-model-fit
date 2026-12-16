@@ -54,6 +54,17 @@ a:hover{text-decoration:underline}
   background-repeat:no-repeat;background-position:right 10px center;background-size:10px;transition:border-color .15s;
 }
 .lang select:hover{border-color:var(--accent)}
+.mac-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 0;border-top:1px solid var(--line-soft)}
+.mac-row:first-child{border-top:none}
+.mac-no{font-family:var(--mono);font-size:12px;color:var(--faint);font-weight:600;min-width:16px}
+.mac-row select{
+  appearance:none;-webkit-appearance:none;border:1px solid var(--line);background:var(--surface);color:var(--ink);
+  font:inherit;font-size:13px;font-weight:600;padding:6px 26px 6px 11px;border-radius:999px;cursor:pointer;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%236e6e73' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 9px center;background-size:10px;transition:border-color .15s;
+}
+.mac-row select:hover{border-color:var(--accent)}
+.mac-info{font-family:var(--mono);font-size:12px;color:var(--sub)}
 
 /* ---------- header ---------- */
 header{padding:52px 0 8px}
@@ -295,14 +306,26 @@ footer{margin-top:60px;padding-top:20px;border-top:1px solid var(--line);color:v
     <div class="ctl-label">设备类型<span class="hint">Mac 看芯片，iPhone / iPad 直接选机型</span></div>
     <div class="seg" id="seg-dev"></div>
     <div id="mac-controls">
-      <div class="ctl-label">芯片<span class="hint">决定内存带宽 → 速度</span></div>
-      <div class="seg" id="seg-chip"></div>
-      <div class="ctl-label" id="tier-label">档位</div>
-      <div class="seg" id="seg-tier"></div>
-      <div class="ctl-label" id="variant-label" style="display:none">芯片版本<span class="hint" id="variant-hint"></span></div>
-      <div class="seg" id="seg-variant" style="display:none"></div>
-      <div class="ctl-label">统一内存<span class="hint" id="ram-hint"></span></div>
-      <div class="seg" id="seg-ram"></div>
+      <div class="ctl-label">台数<span class="hint">多台可以把一台跑不动的大模型拆开跑（Exo / llama.cpp RPC / MLX 分布式）</span></div>
+      <div class="seg" id="seg-count"></div>
+      <div id="single-controls">
+        <div class="ctl-label">芯片<span class="hint">决定内存带宽 → 速度</span></div>
+        <div class="seg" id="seg-chip"></div>
+        <div class="ctl-label" id="tier-label">档位</div>
+        <div class="seg" id="seg-tier"></div>
+        <div class="ctl-label" id="variant-label" style="display:none">芯片版本<span class="hint" id="variant-hint"></span></div>
+        <div class="seg" id="seg-variant" style="display:none"></div>
+        <div class="ctl-label">统一内存<span class="hint" id="ram-hint"></span></div>
+        <div class="seg" id="seg-ram"></div>
+      </div>
+      <div id="multi-controls" style="display:none">
+        <div class="ctl-label" id="count-label">机器数量</div>
+        <div class="seg" id="seg-n"></div>
+        <div class="ctl-label">互联方式<span class="hint">多机之间的网络，决定多机速度</span></div>
+        <div class="seg" id="seg-link"></div>
+        <div class="ctl-label">各台配置</div>
+        <div id="mac-list"></div>
+      </div>
       <div class="ctl-label">计算口径<span class="hint">宽松口径假设你已在终端手动上调 GPU 上限</span></div>
       <div class="seg" id="seg-mode"></div>
     </div>
@@ -590,23 +613,33 @@ function variantOf(chip, tier, vid){
   return t && t.variants ? (t.variants.find(v=>v.id===vid) || t.variants[0]) : null;
 }
 function nearestIn(arr, v){ return arr.reduce((a,b)=>Math.abs(b-v)<Math.abs(a-v)?b:a); }
-function normalizeMachine(){
+function normalizeMac(m){
   // 保证 chip / tier / ram / variant 的组合在真实机型里存在
-  if(!CHIPS[state.chip]) state.chip='m4';
-  const tiers = CHIPS[state.chip].tiers;
-  if(!tiers[state.tier]) state.tier = Object.keys(tiers)[0];
-  const t = tiers[state.tier];
+  if(!CHIPS[m.chip]) m.chip='m4';
+  const tiers = CHIPS[m.chip].tiers;
+  if(!tiers[m.tier]) m.tier = Object.keys(tiers)[0];
+  const t = tiers[m.tier];
   if(t.variants){
-    if(!t.variants.some(v=>v.id===state.variant)) state.variant = t.variants[0].id;
-    const v = variantOf(state.chip, state.tier, state.variant);
-    if(!v.rams.includes(state.ram)){
-      const alt = t.variants.find(x=>x.rams.includes(state.ram));
-      if(alt) state.variant = alt.id;
-      else state.ram = nearestIn(v.rams, state.ram);
+    if(!t.variants.some(v=>v.id===m.variant)) m.variant = t.variants[0].id;
+    const v = variantOf(m.chip, m.tier, m.variant);
+    if(!v.rams.includes(m.ram)){
+      const alt = t.variants.find(x=>x.rams.includes(m.ram));
+      if(alt) m.variant = alt.id;
+      else m.ram = nearestIn(v.rams, m.ram);
     }
-  } else if(!t.rams.includes(state.ram)){
-    state.ram = nearestIn(t.rams, state.ram);
+  } else if(!t.rams.includes(m.ram)){
+    m.ram = nearestIn(t.rams, m.ram);
   }
+}
+function normalizeMachine(){ normalizeMac(state); }
+function macList(){
+  return [{chip:state.chip, tier:state.tier, variant:state.variant, ram:state.ram}, ...(state.extra||[])];
+}
+function macName(m){
+  const c = CHIPS[m.chip], t = c.tiers[m.tier];
+  let s = `${c.label} ${tr(t.label)}`;
+  if(t.variants){ const v = variantOf(m.chip, m.tier, m.variant); s += ' ' + tr(v.id==='14c' ? '14 核' : '16 核'); }
+  return s;
 }
 function chipBW(chip, tier, ram, variant){
   const t = CHIPS[chip].tiers[tier];
@@ -740,12 +773,20 @@ const store = {
   set(s){ try{ localStorage.setItem('macfit', JSON.stringify(s)); }catch(e){} },
 };
 const saved = store.get();
-const state = Object.assign({dev:'mac', mob:'ip18pro', chip:'m4', tier:'base', ram:16, b:8.2, quant:'q4', ctxk:8, variant:'16c', mode:'strict'}, saved);
+const state = Object.assign({dev:'mac', mob:'ip18pro', chip:'m4', tier:'base', ram:16, b:8.2, quant:'q4', ctxk:8, variant:'16c', mode:'strict', count:1, extra:[], link:'tb'}, saved);
+const MAX_MACS = 6;
+const POOL_EFF = 0.9;                                   // 多机：通信缓冲与激活值重复占用，合计按 90% 折算
+const LINK_FACTORS = {tb:0.8, '10g':0.4, wifi:0.1};     // 多机速度折算：雷雳 / 万兆网 / WiFi
 // 分享链接：当前配置写进 URL hash，打开带参数的链接即还原同一份结论
 const LINK_KEYS = {d:'dev', p:'mob', c:'chip', t:'tier', v:'variant', r:'ram', m:'mode', b:'b', q:'quant', k:'ctxk'};
 function linkHash(){
   const q = new URLSearchParams();
   for(const k in LINK_KEYS) q.set(k, state[LINK_KEYS[k]]);
+  if(state.count>1){
+    q.set('n', state.count);
+    q.set('x', state.extra.map(m=>[m.chip,m.tier,m.variant,m.ram].join('.')).join(','));
+    q.set('i', state.link);
+  }
   return q.toString();
 }
 let fromLink = false;
@@ -761,12 +802,30 @@ function readLink(){
     else state[f] = raw;
     hit = true;
   }
+  if(q.has('n')){ const n = parseInt(q.get('n'),10); if(n>=1 && n<=MAX_MACS){ state.count = n; hit = true; } }
+  if(q.has('x')){
+    const parts = q.get('x').split(',').map(s=>s.split('.'));
+    state.extra = parts.filter(p=>p.length===4).map(p=>({chip:p[0], tier:p[1], variant:p[2], ram:parseInt(p[3],10)||16}));
+    hit = true;
+  }
+  if(q.has('i')){ state.link = q.get('i'); hit = true; }
   return hit;
 }
 fromLink = readLink();
 // 载入旧存档时校验：芯片 / 档位 / 内存 / 量化 / 上下文必须合法
+function syncExtra(){
+  if(!Array.isArray(state.extra)) state.extra = [];
+  state.extra = state.extra.slice(0, state.count-1);
+  while(state.extra.length < state.count-1){
+    state.extra.push({chip:state.chip, tier:state.tier, variant:state.variant, ram:state.ram});
+  }
+  state.extra.forEach(normalizeMac);
+}
 function sanitizeState(){
   normalizeMachine();
+  state.count = Math.max(1, Math.min(MAX_MACS, parseInt(state.count,10)||1));
+  if(!LINK_FACTORS[state.link]) state.link = 'tb';
+  syncExtra();
   if(state.dev!=='mac' && !MOBILE[state.dev]) state.dev='mac';
   if(state.dev!=='mac' && !MOBILE[state.dev].models.some(x=>x.id===state.mob)) state.mob=MOBILE[state.dev].models[0].id;
   if(!QUANTS.some(q=>q.id===state.quant)) state.quant='q4';
@@ -788,6 +847,12 @@ function clearRemote(){ remote = {kvSpec:null, act:null, name:null, vision:false
 ============================================================ */
 function machine(){
   if(state.dev==='mac'){
+    const list = macList();
+    if(list.length>1){
+      const bws = list.map(m=>chipBW(m.chip, m.tier, m.ram, m.variant));
+      return {kind:'mac', multi:true, list, bw:Math.min(...bws), ram:list.reduce((s,m)=>s+m.ram,0),
+        name:tr('{n} 台 Mac', {n:list.length})};
+    }
     return {kind:'mac', bw: chipBW(state.chip, state.tier, state.ram, state.variant), ram: state.ram,
       name:`${CHIPS[state.chip].label} ${tr(CHIPS[state.chip].tiers[state.tier].label)}`};
   }
@@ -799,6 +864,11 @@ function budgetFor(m, mode){
   if(m.kind!=='mac'){
     const b=mobileBudget(m.ram);
     return {limit:b.avail, avail:b.avail, reserve:0, ratio:b.ratio, mobile:true};
+  }
+  if(m.multi){
+    const per = m.list.map(x=>gpuAvail(x.ram, mode));
+    const sum = k => per.reduce((s,p)=>s+p[k],0);
+    return {mobile:false, multi:true, per, limit:sum('limit')*POOL_EFF, avail:sum('avail')*POOL_EFF, reserve:sum('reserve'), ratio:sum('limit')/m.ram};
   }
   return Object.assign({mobile:false}, gpuAvail(m.ram, mode));
 }
@@ -832,7 +902,8 @@ function verdictOf(total, avail){
 function speedEst(weightsGB, activeB, bpw, machine){
   const bytes = (activeB ? activeB*bpw : weightsGB); // MoE 只读激活部分
   const eff = machine.kind==='mac' ? 0.65 : 0.5;     // 移动端发热降频、调度开销更大，系数取低一些
-  return eff * machine.bw / bytes;
+  const s = eff * machine.bw / bytes;
+  return machine.multi ? s * LINK_FACTORS[state.link] : s;
 }
 function speedLabel(t){
   if(t>=15) return tr('飞快');
@@ -996,7 +1067,35 @@ function segRender(el, items, cur, onPick){
   });
 }
 const MAC_CALC_MORE = 'macOS 会限制 GPU 能占用的统一内存比例：内存越小越保守（8GB 机型约 67%），越大越宽松（64GB 以上约 75%），这就是「保守」口径。在终端执行 <code>sudo sysctl iogpu.wired_limit_mb=XXXX</code>（单位 MB，重启后失效）可以上调到约 90%，即「宽松」口径——代价是留给系统的余量变少，内存吃满时整个系统可能卡死或崩溃，重启才恢复。';
+const MULTI_CALC_MORE = '多机把模型权重和 KV 缓存拆到各台机器上跑，合计可用内存接近各台之和，但要留一部分给通信缓冲和重复的激活值，这里按 90% 折算。速度受两层限制：最慢那台机器的带宽，以及机器之间的网络——每生成一个 token 都要在机器间同步一次，延迟越高的网络折损越大（雷雳约 0.8、万兆网约 0.4、WiFi 约 0.1 的折算系数，来自社区实测的量级，不是精确值）。实际以 Exo / llama.cpp RPC / MLX 分布式的表现为准。';
 const MOB_CALC_MORE = 'iOS / iPadOS 不公开单个 App 的内存上限，也不会把全部内存都给一个 App：系统与后台常驻会占掉一部分，超过限制会被系统直接终止（Jetsam）。这里按社区实测经验估算前台可用预算：8GB 机型约 4GB、12GB 机型约 6.5GB、16GB 机型约 10GB。移动端没有 Mac 上那种 sysctl 可以调；想跑大一点的模型，优先关掉后台 App、把上下文降到 4k，或换 12GB / 16GB 机型。';
+function renderMacRows(){
+  const list = macList();
+  $('mac-list').innerHTML = list.map((m,i)=>{
+    const c = CHIPS[m.chip], t = c.tiers[m.tier];
+    const rams = t.variants ? variantOf(m.chip, m.tier, m.variant).rams : t.rams;
+    const bw = chipBW(m.chip, m.tier, m.ram, m.variant);
+    const g = gpuAvail(m.ram, state.mode);
+    const opt = (v, cur, label) => `<option value="${v}"${v===cur?' selected':''}>${label}</option>`;
+    return `<div class="mac-row">
+      <span class="mac-no">${i+1}</span>
+      <select data-i="${i}" data-f="chip">${Object.keys(CHIPS).map(k=>opt(k, m.chip, CHIPS[k].label)).join('')}</select>
+      <select data-i="${i}" data-f="tier">${Object.keys(c.tiers).map(k=>opt(k, m.tier, tr(c.tiers[k].label))).join('')}</select>
+      ${t.variants?`<select data-i="${i}" data-f="variant">${t.variants.map(v=>opt(v.id, m.variant, tr(v.label))).join('')}</select>`:''}
+      <select data-i="${i}" data-f="ram">${rams.map(r=>opt(r, m.ram, r+' GB')).join('')}</select>
+      <span class="mac-info">${bw.toFixed(bw<1000?1:0)} GB/s · ${tr('可用 {avail} GB', {avail:g.avail.toFixed(1)})}</span>
+    </div>`;
+  }).join('');
+}
+$('mac-list').addEventListener('change', e=>{
+  const sel = e.target.closest('select');
+  if(!sel) return;
+  const i = +sel.dataset.i, f = sel.dataset.f;
+  const m = i===0 ? state : state.extra[i-1];
+  m[f] = f==='ram' ? parseInt(sel.value,10) : sel.value;
+  if(i===0) normalizeMachine(); else normalizeMac(m);
+  saveRender();
+});
 function renderMachine(){
   normalizeMachine();
   segRender($('seg-dev'), [
@@ -1012,66 +1111,94 @@ function renderMachine(){
   $('mac-controls').style.display = isMac ? '' : 'none';
   $('mob-controls').style.display = isMac ? 'none' : '';
   if(isMac){
+    const multi = state.count>1;
+    segRender($('seg-count'), [
+      {value:1, label:tr('单台')},
+      {value:2, label:tr('双台')},
+      {value:'n', label:tr('多台')},
+    ], state.count===1 ? 1 : state.count===2 ? 2 : 'n', v=>{
+      state.count = v==='n' ? Math.max(3, state.count) : v;
+      syncExtra(); saveRender();
+    });
+    $('single-controls').style.display = multi ? 'none' : '';
+    $('multi-controls').style.display = multi ? '' : 'none';
+    if(multi){
+      $('count-label').style.display = state.count>2 ? '' : 'none';
+      $('seg-n').style.display = state.count>2 ? 'flex' : 'none';
+      if(state.count>2){
+        segRender($('seg-n'), [3,4,5,6].map(n=>({value:n, label:tr('{n} 台', {n})})), state.count, v=>{
+          state.count = v; syncExtra(); saveRender();
+        });
+      }
+      segRender($('seg-link'), [
+        {value:'tb', label:tr('雷雳 / USB4')},
+        {value:'10g', label:tr('万兆网')},
+        {value:'wifi', label:tr('WiFi')},
+      ], state.link, v=>{ state.link = v; saveRender(); });
+      renderMacRows();
+    }
     const c = CHIPS[state.chip];
     const t = c.tiers[state.tier];
-    segRender($('seg-chip'), Object.keys(CHIPS).map(k=>({
-      value:k, label:CHIPS[k].label, title: CHIP_TIPS[k]?tr(CHIP_TIPS[k]):null,
-    })), state.chip, v=>{
-      state.chip=v;
-      const tiers=CHIPS[v].tiers;
-      if(!tiers[state.tier]) state.tier=Object.keys(tiers)[0];
-      normalizeMachine();
-      saveRender();
-    });
-    const singleTier = Object.keys(c.tiers).length===1;
-    $('tier-label').style.display = singleTier ? 'none':'';
-    $('seg-tier').style.display = singleTier ? 'none':'';
-    if(!singleTier){
-      const tiers=c.tiers;
-      segRender($('seg-tier'), Object.keys(tiers).map(k=>({
-        value:k, label:tr(tiers[k].label),
-        title: (TIER_TIPS[state.chip]&&TIER_TIPS[state.chip][k]) ? tr(TIER_TIPS[state.chip][k]) : null,
-      })), state.tier, v=>{
-        state.tier=v;
+    if(!multi){
+      segRender($('seg-chip'), Object.keys(CHIPS).map(k=>({
+        value:k, label:CHIPS[k].label, title: CHIP_TIPS[k]?tr(CHIP_TIPS[k]):null,
+      })), state.chip, v=>{
+        state.chip=v;
+        const tiers=CHIPS[v].tiers;
+        if(!tiers[state.tier]) state.tier=Object.keys(tiers)[0];
         normalizeMachine();
         saveRender();
       });
-    }
-    // 同一档位的芯片版本（如 M3 Max 14 核 300 GB/s 与 16 核 400 GB/s）
-    const hasVariants = !!t.variants;
-    $('variant-label').style.display = hasVariants ? '':'none';
-    $('seg-variant').style.display = hasVariants ? 'flex':'none';
-    if(hasVariants){
-      const v = variantOf(state.chip, state.tier, state.variant);
-      $('variant-hint').textContent = tr('当前版本可选内存：{list} GB（点其他内存档会自动切换版本）', {list:v.rams.join(' / ')});
-      segRender($('seg-variant'), t.variants.map(x=>({
-        value:x.id, label:tr(x.label), title:tr('可选内存：{list} GB', {list:x.rams.join(' / ')}),
-      })), state.variant, id=>{
-        state.variant=id;
-        const vv=variantOf(state.chip, state.tier, id);
-        if(!vv.rams.includes(state.ram)) state.ram=nearestIn(vv.rams, state.ram);
-        saveRender();
+      const singleTier = Object.keys(c.tiers).length===1;
+      $('tier-label').style.display = singleTier ? 'none':'';
+      $('seg-tier').style.display = singleTier ? 'none':'';
+      if(!singleTier){
+        const tiers=c.tiers;
+        segRender($('seg-tier'), Object.keys(tiers).map(k=>({
+          value:k, label:tr(tiers[k].label),
+          title: (TIER_TIPS[state.chip]&&TIER_TIPS[state.chip][k]) ? tr(TIER_TIPS[state.chip][k]) : null,
+        })), state.tier, v=>{
+          state.tier=v;
+          normalizeMachine();
+          saveRender();
+        });
+      }
+      // 同一档位的芯片版本（如 M3 Max 14 核 300 GB/s 与 16 核 400 GB/s）
+      const hasVariants = !!t.variants;
+      $('variant-label').style.display = hasVariants ? '':'none';
+      $('seg-variant').style.display = hasVariants ? 'flex':'none';
+      if(hasVariants){
+        const v = variantOf(state.chip, state.tier, state.variant);
+        $('variant-hint').textContent = tr('当前版本可选内存：{list} GB（点其他内存档会自动切换版本）', {list:v.rams.join(' / ')});
+        segRender($('seg-variant'), t.variants.map(x=>({
+          value:x.id, label:tr(x.label), title:tr('可选内存：{list} GB', {list:x.rams.join(' / ')}),
+        })), state.variant, id=>{
+          state.variant=id;
+          const vv=variantOf(state.chip, state.tier, id);
+          if(!vv.rams.includes(state.ram)) state.ram=nearestIn(vv.rams, state.ram);
+          saveRender();
+        });
+      }
+      // 内存：只渲染该档位出厂提供的档位，不展示不存在的配置
+      const supported = t.rams;
+      segRender($('seg-ram'), supported.map(r=>({value:r,label:r+' GB'})), state.ram, v=>{
+        state.ram=v; normalizeMachine(); saveRender();
       });
+      let hint;
+      if(state.chip==='m6') hint=tr('M6 目前仅搭载于 Mac mini：16GB 档 153 GB/s，24/32GB 档 170 GB/s；高性能机型为 M5 Pro / M5 Max / M5 Ultra');
+      else {
+        hint=tr('{chip} {tier} 出厂可选内存：{list} GB', {chip:c.label, tier:tr(t.label), list:supported.join(' / ')});
+        if(state.chip==='m4'&&state.tier==='max') hint+=tr('（36GB 版 410 GB/s，48GB 及以上 546 GB/s）');
+        if(state.chip==='m5'&&state.tier==='max') hint+=tr('（36GB 版 460 GB/s，48GB 及以上 614 GB/s）');
+        if(state.chip==='m3'&&state.tier==='max') hint+=tr('（14 核版可选 36 / 96GB，16 核版可选 36 / 48 / 64 / 128GB）');
+      }
+      $('ram-hint').textContent = hint;
     }
     // 计算口径：保守（系统默认）/ 宽松（sysctl 上调 GPU 上限后）
     segRender($('seg-mode'), [
       {value:'strict', label:tr('保守 · 系统默认')},
       {value:'lenient', label:tr('宽松 · sysctl 上调后')},
     ], state.mode, v=>{ state.mode=v; saveRender(); });
-    // 内存：只渲染该档位出厂提供的档位，不展示不存在的配置
-    const supported = t.rams;
-    segRender($('seg-ram'), supported.map(r=>({value:r,label:r+' GB'})), state.ram, v=>{
-      state.ram=v; normalizeMachine(); saveRender();
-    });
-    let hint;
-    if(state.chip==='m6') hint=tr('M6 目前仅搭载于 Mac mini：16GB 档 153 GB/s，24/32GB 档 170 GB/s；高性能机型为 M5 Pro / M5 Max / M5 Ultra');
-    else {
-      hint=tr('{chip} {tier} 出厂可选内存：{list} GB', {chip:c.label, tier:tr(t.label), list:supported.join(' / ')});
-      if(state.chip==='m4'&&state.tier==='max') hint+=tr('（36GB 版 410 GB/s，48GB 及以上 546 GB/s）');
-      if(state.chip==='m5'&&state.tier==='max') hint+=tr('（36GB 版 460 GB/s，48GB 及以上 614 GB/s）');
-      if(state.chip==='m3'&&state.tier==='max') hint+=tr('（14 核版可选 36 / 96GB，16 核版可选 36 / 48 / 64 / 128GB）');
-    }
-    $('ram-hint').textContent = hint;
   } else {
     const d = MOBILE[state.dev];
     const cur = mobModel();
@@ -1083,7 +1210,19 @@ function renderMachine(){
 
   const m = machine();
   const g = budgetFor(m, state.mode);
-  if(isMac){
+  if(isMac && m.multi){
+    const sumAvail = g.per.reduce((s,p)=>s+p.avail,0);
+    $('machine-strip').innerHTML = `
+      <div><dt>${tr('统一内存合计')}</dt><dd>${m.ram} <small>GB</small></dd></div>
+      <div class="key"><dt>${tr('建议模型总占用')}</dt><dd>${g.avail.toFixed(1)} <small>GB</small></dd></div>
+      <div><dt>${tr('最慢机器带宽')}</dt><dd>${m.bw.toFixed(m.bw<1000?1:0)} <small>GB/s</small></dd></div>`;
+    $('calc-lines').innerHTML = [
+      ...m.list.map((x,i)=>tr('机器 {n}：{name}（{ram}GB）· GPU 可用 {avail} GB', {n:i+1, name:macName(x), ram:x.ram, avail:g.per[i].avail.toFixed(1)})),
+      tr('合计可用 {sum} GB × 多机折算 {pct}% ≈ <b>{avail} GB</b>', {sum:sumAvail.toFixed(1), pct:Math.round(POOL_EFF*100), avail:g.avail.toFixed(1)}),
+      tr('速度按最慢那台估算，再按互联方式折算'),
+    ].join('<br>');
+    $('calc-more-body').innerHTML = tr(MULTI_CALC_MORE);
+  } else if(isMac){
     $('machine-strip').innerHTML = `
       <div><dt>${tr('GPU 可用内存上限')}</dt><dd>${g.limit.toFixed(1)} <small>GB${state.mode==='strict'?tr('（默认）'):''}</small></dd></div>
       <div class="key"><dt>${tr('建议模型总占用')}</dt><dd>${g.avail.toFixed(1)} <small>GB</small></dd></div>
@@ -1344,11 +1483,10 @@ function renderVerdict(){
   const badge=$('v-badge'); badge.className='verdict-badge '+bc; badge.textContent=bt;
 
   let chipName;
-  if(isMacDev){
-    const curTier = CHIPS[state.chip].tiers[state.tier];
-    chipName = `${CHIPS[state.chip].label} ${tr(curTier.label)}`;
-    if(curTier.variants){ const vv=variantOf(state.chip, state.tier, state.variant); chipName += ' ' + tr(vv.id==='14c' ? '14 核' : '16 核'); }
-    chipName += tr('（{ram}GB）', {ram:m.ram});
+  if(isMacDev && m.multi){
+    chipName = m.name;
+  } else if(isMacDev){
+    chipName = macName({chip:state.chip, tier:state.tier, variant:state.variant, ram:state.ram}) + tr('（{ram}GB）', {ram:m.ram});
   } else {
     chipName = m.name;
   }
@@ -1411,7 +1549,9 @@ function renderVerdict(){
     rec = tr('当前方案不错。{next}同上下文下 Q4 稠密模型最多可跑到 <b class="mono">{bigger}B</b>。', {next:nextQ?tr('还想更省可以用 <b>{q}</b>；', {q:nextQ.label}):'', bigger:bigger.toFixed(1)});
   }
   let ramLine;
-  if(isMacDev){
+  if(isMacDev && m.multi){
+    ramLine = tr('多机合计至少需要 <b>{need} GB</b> 可用内存（当前合计 {avail} GB）', {need:c.total.toFixed(1), avail:g.avail.toFixed(1)});
+  } else if(isMacDev){
     const minRam=minRamFor(c.total);
     ramLine = minRam===null
       ? tr('没有 Mac 能跑它（已超出最大内存机型）')
@@ -1519,9 +1659,11 @@ function renderList(){
     const size = md.t==='image' ? tr('固定占用 {mem} GB', {mem:md.mem})
       : (md.t==='embed'||md.t==='asr') ? tr('{b}B · Q8 约 {gb} GB', {b:md.b, gb:(md.b*1.06).toFixed(1)})
       : tr('{b}B{act} · Q4 约 {gb} GB', {b:fmtB(md.b), act:md.act?tr('（激活 {act}B）', {act:md.act}):'', gb:(md.b*0.6).toFixed(1)});
-    const minRamLine = isMacDev
-      ? (f.minRam ? tr('最低 {ram} GB 内存', {ram:f.minRam}) : tr('超出最大内存机型'))
-      : (f.minMob ? tr('移动端最低 {ram}GB 机型', {ram:f.minMob}) : tr('移动端跑不动'));
+    const minRamLine = m.multi
+      ? tr('多机合计需 ≥ {need} GB', {need:f.needVal.toFixed(1)})
+      : isMacDev
+        ? (f.minRam ? tr('最低 {ram} GB 内存', {ram:f.minRam}) : tr('超出最大内存机型'))
+        : (f.minMob ? tr('移动端最低 {ram}GB 机型', {ram:f.minMob}) : tr('移动端跑不动'));
     const phoneTag = (isMacDev && isPhoneFriendly(md)) ? `<span>${tr('手机友好')}</span>` : '';
     const ctxLine = (md.t==='chat'||md.t==='code'||md.t==='vision') && md.ctx ? `<span>${tr('上下文 {ctx}', {ctx:md.ctx>=1000?(Math.round(md.ctx/100)/10)+'M':md.ctx+'k'})}</span>` : '';
     return `<div class="model-row">
@@ -1603,7 +1745,7 @@ hint();
    装配
 ============================================================ */
 function saveRender(persist = true){
-  if(persist) store.set({dev:state.dev,mob:state.mob,chip:state.chip,tier:state.tier,ram:state.ram,b:state.b,quant:state.quant,ctxk:state.ctxk,variant:state.variant,mode:state.mode,
+  if(persist) store.set({dev:state.dev,mob:state.mob,chip:state.chip,tier:state.tier,ram:state.ram,b:state.b,quant:state.quant,ctxk:state.ctxk,variant:state.variant,mode:state.mode,count:state.count,extra:state.extra,link:state.link,
     remote:(remote.name||remote.kvSpec||remote.act)?remote:null});
   renderMachine(); renderParams(); renderVerdict(); renderList();
   syncHash();

@@ -41,6 +41,7 @@ Gerät auswählen, Wunschmodell auswählen – die Seite rechnet aus, wie viel d
 ## Funktionen
 
 - **Mehrsprachige Oberfläche**: Wechsel zwischen 11 Sprachen oben rechts (vereinfachtes und traditionelles Chinesisch, Englisch, Japanisch, Koreanisch, Russisch, Französisch, Spanisch, Deutsch, Portugiesisch, Italienisch); Sprachpakete werden bei Bedarf geladen.
+- **Verteilte Inferenz auf mehreren Macs**: wähle eine, zwei oder bis zu sechs Maschinen und konfiguriere jede einzeln; der Speicher wird mit 90 % summiert, die Geschwindigkeit anhand der langsamsten Maschine geschätzt und je nach Verbindung (Thunderbolt / 10GbE / WiFi) abgewertet.
 - **Geräteabdeckung**: Mac (alle Apple-Silicon-Generationen M1–M6, Spezifikationen gegen die Apple-Website mit Stand 2026-12 geprüft, inklusive M3 Max mit 14 / 16 Kernen und Unterschieden bei den Speicherstufen), iPad (Pro M5 / Air M4 / mini 8 / Einstiegsmodell), iPhone (18 Pro / 17 Pro / Air / 17 / 16 Serie)
 - **Speicherobergrenze mit ausgewiesener Formel**: Mac unterstützt zwei Ansätze – konservativ / großzügig (sysctl); bei iPhone / iPad wird mit Erfahrungswerten für den Speicher der im Vordergrund laufenden App geschätzt (8GB≈4GB, 12GB≈6.5GB, 16GB≈10GB)
 - **Begriffserklärungen**: Definitionen und Auswahlhinweise zu Parameteranzahl / Quantisierung / Kontextfenster
