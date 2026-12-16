@@ -1580,7 +1580,7 @@ function renderVerdict(){
   }
   if(isMacDev){
     if(state.mode==='strict'){
-      const gl=gpuAvail(m.ram, 'lenient');
+      const gl=budgetFor(m, 'lenient');
       items.push(tr('切到宽松口径（sysctl 上调 GPU 上限）：可用上限 +<b>{plus} GB</b>', {plus:(gl.avail-g.avail).toFixed(1)}));
     } else {
       items.push(tr('当前已是宽松口径；若系统出现卡顿不稳，请切回保守口径'));
