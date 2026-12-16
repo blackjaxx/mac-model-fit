@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Mac 模型体检台 · 这台 Mac 能跑多大的本地大模型？</title>
+<title>Mac / iPad / iPhone 模型体检台 · 能跑多大的本地大模型？</title>
 <style>
 :root{
   --bg:#f5f5f7; --surface:#ffffff; --ink:#1d1d1f; --sub:#6e6e73; --faint:#aeaeb2;
@@ -55,6 +55,7 @@ h2{font-size:21px;font-weight:700;letter-spacing:-.01em}
 .seg button:disabled{opacity:.4;cursor:not-allowed}
 .ctl-label{font-size:13px;color:var(--sub);margin:16px 0 8px;font-weight:600}
 .ctl-label:first-child{margin-top:0}
+#mac-controls>.ctl-label:first-child,#mob-controls>.ctl-label:first-child{margin-top:16px}
 .ctl-label .hint{font-weight:400;margin-left:8px;color:var(--faint)}
 
 /* ---------- machine info strip ---------- */
@@ -233,28 +234,36 @@ footer{margin-top:60px;padding-top:20px;border-top:1px solid var(--line);color:v
 <div class="wrap">
 
 <header>
-  <h1>这台 Mac 能跑多大的本地大模型？</h1>
-  <p class="lede">选好你的配置，再选想跑的模型——这里会算出它占多少<b>统一内存</b>、能不能跑得动、大概多快，然后一键去<b>魔搭社区</b>或 Hugging Face 把它下载回来。</p>
+  <h1>这台设备能跑多大的本地大模型？</h1>
+  <p class="lede">选好你的设备（<b>Mac、iPad 或 iPhone</b>），再选想跑的模型——这里会算出它占多少<b>可用内存</b>、能不能跑得动、大概多快，然后一键去<b>魔搭社区</b>或 Hugging Face 把它下载回来。</p>
 </header>
 
-<!-- ================= ① 你的 Mac ================= -->
+<!-- ================= ① 你的设备 ================= -->
 <section class="step" id="s1">
-  <div class="step-head"><span class="step-no">①</span><h2>你的 Mac</h2></div>
-  <p class="step-sub">在苹果菜单 →「关于本机」里可以看到芯片和内存。Apple Silicon（M 系列）的内存就是显存。</p>
+  <div class="step-head"><span class="step-no">①</span><h2>你的设备</h2></div>
+  <p class="step-sub">Mac 在苹果菜单 →「关于本机」看芯片和内存；iPhone / iPad 直接选机型。Apple Silicon 的统一内存就是显存。</p>
   <div class="card">
-    <div class="ctl-label">芯片<span class="hint">决定内存带宽 → 速度</span></div>
-    <div class="seg" id="seg-chip"></div>
-    <div class="ctl-label" id="tier-label">档位</div>
-    <div class="seg" id="seg-tier"></div>
-    <div class="ctl-label" id="variant-label" style="display:none">芯片版本<span class="hint" id="variant-hint"></span></div>
-    <div class="seg" id="seg-variant" style="display:none"></div>
-    <div class="ctl-label">统一内存<span class="hint" id="ram-hint"></span></div>
-    <div class="seg" id="seg-ram"></div>
-    <div class="ctl-label">计算口径<span class="hint">宽松口径假设你已在终端手动上调 GPU 上限</span></div>
-    <div class="seg" id="seg-mode"></div>
+    <div class="ctl-label">设备类型<span class="hint">Mac 看芯片，iPhone / iPad 直接选机型</span></div>
+    <div class="seg" id="seg-dev"></div>
+    <div id="mac-controls">
+      <div class="ctl-label">芯片<span class="hint">决定内存带宽 → 速度</span></div>
+      <div class="seg" id="seg-chip"></div>
+      <div class="ctl-label" id="tier-label">档位</div>
+      <div class="seg" id="seg-tier"></div>
+      <div class="ctl-label" id="variant-label" style="display:none">芯片版本<span class="hint" id="variant-hint"></span></div>
+      <div class="seg" id="seg-variant" style="display:none"></div>
+      <div class="ctl-label">统一内存<span class="hint" id="ram-hint"></span></div>
+      <div class="seg" id="seg-ram"></div>
+      <div class="ctl-label">计算口径<span class="hint">宽松口径假设你已在终端手动上调 GPU 上限</span></div>
+      <div class="seg" id="seg-mode"></div>
+    </div>
+    <div id="mob-controls" style="display:none">
+      <div class="ctl-label">机型<span class="hint" id="mob-hint"></span></div>
+      <div class="seg" id="seg-mob"></div>
+    </div>
     <dl class="machine-strip" id="machine-strip"></dl>
     <div class="calc-lines" id="calc-lines"></div>
-    <details class="calc-more"><summary>这个上限是怎么定的？还能再调吗？</summary><div>macOS 会限制 GPU 能占用的统一内存比例：内存越小越保守（8GB 机型约 67%），越大越宽松（64GB 以上约 75%），这就是「保守」口径。在终端执行 <code>sudo sysctl iogpu.wired_limit_mb=XXXX</code>（单位 MB，重启后失效）可以上调到约 90%，即「宽松」口径——代价是留给系统的余量变少，内存吃满时整个系统可能卡死或崩溃，重启才恢复。</div></details>
+    <details class="calc-more"><summary>这个上限是怎么定的？还能再调吗？</summary><div id="calc-more-body"></div></details>
   </div>
 </section>
 
@@ -340,7 +349,7 @@ footer{margin-top:60px;padding-top:20px;border-top:1px solid var(--line);color:v
 <!-- ================= ③ 体检结果 ================= -->
 <section class="step" id="s3">
   <div class="step-head"><span class="step-no">③</span><h2>体检结果</h2></div>
-  <p class="step-sub">下面是估算值，实际以 Ollama / LM Studio 运行时显示为准（一般误差 ±15%）。</p>
+  <p class="step-sub">下面是估算值，实际以 Ollama / LM Studio / PocketPal 等运行时显示为准（一般误差 ±15%）。</p>
   <div class="card verdict" id="verdict-card">
     <div class="verdict-line">
       <span class="verdict-badge v-good" id="v-badge">流畅</span>
@@ -399,7 +408,7 @@ footer{margin-top:60px;padding-top:20px;border-top:1px solid var(--line);color:v
 <!-- ================= ④ 热门模型清单 ================= -->
 <section class="step" id="s4">
   <div class="step-head"><span class="step-no">④</span><h2>热门模型清单</h2></div>
-  <p class="step-sub">按「你的配置」自动打标，适配结论按 Q4 量化 + 8k 上下文估算；嵌入 / 语音按 Q8、图像按量化版固定占用。</p>
+  <p class="step-sub">按「你的设备」自动打标，适配结论按 Q4 量化 + 8k 上下文估算；嵌入 / 语音按 Q8、图像按量化版固定占用。</p>
   <div class="filter-row seg" id="seg-type"></div>
   <div class="model-list" id="model-list"></div>
 </section>
@@ -412,8 +421,8 @@ footer{margin-top:60px;padding-top:20px;border-top:1px solid var(--line);color:v
 </section>
 
 <footer>
-  <p>估算口径：Q4_K_M ≈ 4.8 bit/权重（实测 2026 年主流模型 GGUF 约 0.6 GB / 10 亿参数）、Q8 ≈ 8.5 bit；KV 缓存按各模型 config.json 结构分别计算（GQA / MLA 压缩 / 滑动窗口 / 线性注意力混合）；速度 ≈ 内存带宽 × 0.65 ÷ 激活权重体积，实测波动 ±30%。macOS 默认只允许 GPU 使用约 67–75% 的统一内存，可通过 <code>sudo sysctl iogpu.wired_limit_mb=…</code> 调整（高级操作，请给系统留 2–3 GB）。</p>
-  <p>芯片与内存档位按 Apple 官网 2026-12 规格核对，仅覆盖 Apple Silicon（M1–M6）。本页为纯静态工具，不收集任何数据；在线识别走 HF 国内镜像（hf-mirror.com），失败时自动按模型名解析。链接仅供跳转，下载前请在模型页确认许可协议。</p>
+  <p>估算口径：Q4_K_M ≈ 4.8 bit/权重（实测 2026 年主流模型 GGUF 约 0.6 GB / 10 亿参数）、Q8 ≈ 8.5 bit；KV 缓存按各模型 config.json 结构分别计算（GQA / MLA 压缩 / 滑动窗口 / 线性注意力混合）；速度 ≈ 内存带宽 × 0.65（移动端 × 0.5）÷ 激活权重体积，实测波动 ±30%。Mac 上 macOS 默认只允许 GPU 使用约 67–75% 的统一内存，可通过 <code>sudo sysctl iogpu.wired_limit_mb=…</code> 调整（高级操作，请给系统留 2–3 GB）。</p>
+  <p>芯片与内存档位按 Apple 官网 2026-12 规格核对，覆盖 Apple Silicon（M1–M6）与 iPhone / iPad 主力机型；A 系列芯片带宽为公开资料推算的估算值，移动端单 App 可用内存为社区经验值，均非 Apple 官方数值。本页为纯静态工具，不收集任何数据；在线识别走 HF 国内镜像（hf-mirror.com），失败时自动按模型名解析。链接仅供跳转，下载前请在模型页确认许可协议。</p>
 </footer>
 
 </div>
@@ -465,6 +474,41 @@ const TIER_TIPS = {
   m4:{max:'36GB 版 410 GB/s · 48GB 及以上 546 GB/s'},
   m5:{max:'36GB 版 460 GB/s · 48GB 及以上 614 GB/s'},
 };
+
+// iPhone / iPad 主力机型（2026-12）。A 系列带宽 Apple 未公布官方值，按内存位宽 × 速率估算（A20 Pro 96-bit ≈ 102、A19 Pro 64-bit ≈ 68、A19 / A18 ≈ 60）。
+const MOBILE = {
+  ipad:{label:'iPad', models:[
+    {id:'ipadpro16', name:'Pro M5 · 16GB', full:'iPad Pro M5 16GB（1TB / 2TB）', chip:'M5', ram:16, bw:153},
+    {id:'ipadpro12', name:'Pro M5 · 12GB', full:'iPad Pro M5 12GB（256 / 512GB）', chip:'M5', ram:12, bw:153},
+    {id:'ipadair',   name:'Air M4 · 12GB', full:'iPad Air M4 12GB', chip:'M4', ram:12, bw:120},
+    {id:'ipadmini',  name:'mini 8 · 12GB', full:'iPad mini 8 12GB（A20 Pro）', chip:'A20 Pro', ram:12, bw:102},
+    {id:'ipadprom4', name:'Pro M4 · 16GB', full:'iPad Pro M4 16GB（1TB / 2TB）', chip:'M4', ram:16, bw:120},
+    {id:'ipadbase',  name:'iPad · 8GB', full:'iPad 2026 8GB（A19）', chip:'A19', ram:8, bw:60},
+  ]},
+  iphone:{label:'iPhone', models:[
+    {id:'ip18pro', name:'18 Pro / Pro Max', full:'iPhone 18 Pro / Pro Max 12GB', chip:'A20 Pro', ram:12, bw:102},
+    {id:'ip17pro', name:'17 Pro / Pro Max', full:'iPhone 17 Pro / Pro Max 12GB', chip:'A19 Pro', ram:12, bw:68},
+    {id:'ipair',   name:'iPhone Air', full:'iPhone Air 12GB', chip:'A19 Pro', ram:12, bw:68},
+    {id:'ip17',    name:'iPhone 17', full:'iPhone 17 8GB', chip:'A19', ram:8, bw:60},
+    {id:'ip16',    name:'16 系列', full:'iPhone 16 系列 8GB', chip:'A18', ram:8, bw:60},
+  ]},
+};
+function mobModel(){
+  const d=MOBILE[state.dev]||MOBILE.iphone;
+  return d.models.find(x=>x.id===state.mob) || d.models[0];
+}
+function mobileBudget(ram){
+  // iOS 不公开单 App 内存上限；按社区实测经验估算前台可用预算：8GB→4GB、12GB→6.5GB、16GB→10GB
+  if(ram<=8) return {ratio:0.5125, avail:4.1};
+  if(ram<=12) return {ratio:0.54, avail:6.5};
+  return {ratio:0.625, avail:10.0};
+}
+const MOBILE_TIERS=[{ram:8,budget:4.1},{ram:12,budget:6.5},{ram:16,budget:10.0}];
+function minMobileFor(total){
+  // 移动端最低需要哪档内存（需留 5% 余量，结论不能是跑不动）
+  for(const t of MOBILE_TIERS){ if(t.budget*0.95 + 1e-9 >= total) return t.ram; }
+  return null;
+}
 
 function tierOf(chip, tier){ return CHIPS[chip].tiers[tier]; }
 function variantOf(chip, tier, vid){
@@ -536,10 +580,10 @@ function kvAt(spec, ctxk){
 // 数据按 HF 仓库 config.json 与 safetensors 总参数量核对（2026-12）
 const MODELS = [
   // ---------- 通用对话 ----------
-  {n:'Qwen3.5-0.8B', b:0.87, t:'chat', hf:'Qwen/Qwen3.5-0.8B', ms:'Qwen/Qwen3.5-0.8B', kv:12.6, kvState:0.04, ctx:262, note:'超小钢炮，8GB Mac 也能跑；原生多模态'},
+  {n:'Qwen3.5-0.8B', b:0.87, t:'chat', hf:'Qwen/Qwen3.5-0.8B', ms:'Qwen/Qwen3.5-0.8B', kv:12.6, kvState:0.04, ctx:262, note:'超小钢炮，8GB 设备也能跑；原生多模态'},
   {n:'Qwen3.5-2B', b:2.27, t:'chat', hf:'Qwen/Qwen3.5-2B', ms:'Qwen/Qwen3.5-2B', kv:12.6, kvState:0.04, ctx:262, note:'轻量对话、随口问答，8GB 可用'},
   {n:'Qwen3.5-4B', b:4.66, t:'chat', hf:'Qwen/Qwen3.5-4B', ms:'Qwen/Qwen3.5-4B', kv:33.6, kvState:0.05, ctx:262, note:'8GB 可跑（略紧），16GB 甜点位，支持思考模式'},
-  {n:'Qwen3.5-9B', b:9.65, t:'chat', hf:'Qwen/Qwen3.5-9B', ms:'Qwen/Qwen3.5-9B', kv:33.6, kvState:0.05, ctx:262, note:'16GB Mac 新主力，262k 上下文，线性注意力省 KV'},
+  {n:'Qwen3.5-9B', b:9.65, t:'chat', hf:'Qwen/Qwen3.5-9B', ms:'Qwen/Qwen3.5-9B', kv:33.6, kvState:0.05, ctx:262, note:'16GB 设备新主力，262k 上下文，线性注意力省 KV'},
   {n:'Qwen3.5-27B', b:27.78, t:'chat', hf:'Qwen/Qwen3.5-27B', ms:'Qwen/Qwen3.5-27B', kv:67.1, kvState:0.1, ctx:262, note:'32GB 可跑（略紧），36GB 更稳；原生多模态，Q4 约 17 GB'},
   {n:'Qwen3.8-27B', b:27.78, t:'chat', hf:'Qwen/Qwen3.8-27B', ms:'Qwen/Qwen3.8-27B', kv:67.1, kvState:0.1, ctx:262, note:'2026 年 8 月旗舰 27B，社区口碑最高'},
   {n:'Qwen3.5-35B-A3B', b:35.95, act:3, t:'chat', hf:'Qwen/Qwen3.5-35B-A3B', ms:'Qwen/Qwen3.5-35B-A3B', kv:21, kvState:0.06, ctx:262, note:'MoE：总参 35B、激活 3B；上一代 MoE 甜点，生态最广；36GB 起'},
@@ -554,6 +598,10 @@ const MODELS = [
   {n:'Gemma-4-12B-it', b:11.96, t:'chat', hf:'google/gemma-4-12b-it', ms:'google/gemma-4-12b-it', kv:16.8, kvSw:335.5, sw:1024, ctx:262, note:'谷歌多模态，滑动窗口省 KV；16GB 可跑'},
   {n:'Gemma-4-26B-A4B-it', b:25.81, act:3.8, t:'chat', hf:'google/gemma-4-26B-A4B-it', ms:'google/gemma-4-26b-a4b-it', kv:21, kvSw:209.7, sw:1024, ctx:262, note:'MoE：25B/3.8B，多模态；32GB 起，24GB 需宽松口径'},
   {n:'Gemma-4-31B-it', b:31.27, t:'chat', hf:'google/gemma-4-31B-it', ms:'google/gemma-4-31b-it', kv:83.9, kvSw:838.9, sw:1024, ctx:262, note:'31B 稠密旗舰，多模态；36GB 起，48GB 舒适'},
+  {n:'Gemma-4-E2B-it', b:5.12, t:'chat', hf:'google/gemma-4-E2B-it', ms:'google/gemma-4-E2B-it', kv:14.7, kvSw:29.4, sw:512, ctx:131, note:'端侧特化（2.3B 有效参数）；8GB 手机 / 平板可试（偏紧），12GB 流畅'},
+  {n:'Gemma-4-E4B-it', b:8.0, t:'chat', hf:'google/gemma-4-E4B-it', ms:'google/gemma-4-E4B-it', kv:29.4, kvSw:73.4, sw:512, ctx:131, note:'端侧特化（4.5B 有效参数）；12GB 手机 / 平板主力，16GB 舒适'},
+  {n:'LFM2.5-2.6B', b:2.7, t:'chat', hf:'LiquidAI/LFM2.5-2.6B', ms:'LiquidAI/LFM2.5-2.6B', kv:16.8, ctx:131, note:'Liquid AI 端侧小钢炮，2.6B 稠密，8GB 手机流畅'},
+  {n:'LFM2.5-8B-A1B', b:8.47, act:1, t:'chat', hf:'LiquidAI/LFM2.5-8B-A1B', ms:'LiquidAI/LFM2.5-8B-A1B', kv:12.6, ctx:128, note:'MoE：8.5B/1B 激活，手机榜响应第一；12GB 机型可跑（略紧），16GB 流畅'},
   {n:'MiniCPM5-2B', b:2.52, t:'chat', hf:'openbmb/MiniCPM5-2B', ms:'OpenBMB/MiniCPM5-2B', kv:44, ctx:131, note:'端侧小钢炮，8GB 流畅'},
   {n:'MiniCPM5-15B-A2.5B', b:15, act:2.5, t:'chat', hf:'openbmb/MiniCPM5-15B-A2.5B', ms:'OpenBMB/MiniCPM5-15B-A2.5B', kv:29, ctx:524, note:'MoE：15B/2.5B，端侧 Agent；16GB 偏紧，24GB 舒适'},
   {n:'Ornith-1.5-9B', b:9.65, t:'chat', hf:'ornith-ai/Ornith-1.5-9B', ms:'ornith-ai/Ornith-1.5-9B', kv:33.6, kvState:0.05, ctx:262, note:'基于 Qwen3.5 自进化的社区黑马，GGUF / MLX 齐全'},
@@ -600,6 +648,10 @@ const FAQ = [
    'macOS 默认只把约 67–75% 的统一内存分给 GPU。终端执行 <code>sudo sysctl iogpu.wired_limit_mb=xxxx</code>（单位 MB）可以提高，例如 32GB 机器设 26000。注意给系统留 2–3 GB，否则会内核崩溃；重启后失效（想持久化可写进 /etc/sysctl.conf）。内存 24GB 以下不建议折腾。'],
   ['MoE 模型的「35B-A3B」是什么意思？',
    'A 前面是<b>总参数</b>（决定要占多少内存），A 后面是<b>激活参数</b>（决定跑多快）。比如 Qwen3.5-35B-A3B：内存按 35B 算（Q4 约 21 GB），速度却像 3B 一样快；GLM-5.3-Flash 的 320B / 18B 同理。MoE 是「人多但每次只派一部分干活」。'],
+  ['iPhone / iPad 能跑本地模型吗？',
+   '能，但上限比 Mac 低很多。iOS 不会把全部内存给一个 App：8GB 机型（iPhone 17 标准版、入门 iPad）前台可用约 4GB，适合 2–3B 的 Q4 模型（Qwen3.5-2B、MiniCPM5-2B、LFM2.5-2.6B，Gemma 4 E2B 偏紧）；12GB 机型（iPhone 17/18 Pro、iPad Air M4、iPad mini 8、iPad Pro M5 12GB 档）可用约 6.5GB，3–4B 很舒服，LFM2.5-8B-A1B 这种「8B 总参 / 1B 激活」的 MoE 也能跑；只有 16GB 的 iPad Pro（M5 1TB/2TB、M4 1TB/2TB）能舒服跑 8–9B。移动端没有 sysctl 可调，长时间生成会发热降频。'],
+  ['手机上用什么 App 跑？',
+   '<b>PocketPal AI</b>：免费开源，iOS / Android，GGUF（llama.cpp），内置模型列表和内存管理，最省心。<b>Locally AI</b>：苹果 MLX 原生，iPhone / iPad / Mac 通用，速度通常更好，支持本地语音，还能用 LM Studio 的 LM Link 调用 Mac 上的大模型。<b>LLM Farm</b>、<b>PocketLM</b> 也是同类选择；谷歌的 <b>AI Edge Gallery</b>（2026-04 上 iOS）主打 Gemma 系列（LiteRT）。想省事选 PocketPal，想快选 Locally AI。'],
   ['为什么 2026 年新模型的 KV 缓存小了很多？',
    '<b>混合线性注意力</b>（Qwen3.5 / Qwen4 / MiniCPM-V 4.7）：每 4 层才留 1 层全注意力，其余层只保留固定大小的循环状态，KV 几乎不随上下文增长。<b>滑动窗口</b>（Gemma 4 / gpt-oss）：大部分层只看最近 1k 左右 token，缓存有上限。<b>MLA 压缩</b>（DeepSeek / GLM-4.7）：把 KV 压成低秩向量再缓存。本页已按各模型 config.json 的结构分别计算，不再一律按传统 GQA 估算。'],
   ['M6、M5 Pro、M5 Max、M5 Ultra 怎么选？',
@@ -614,10 +666,12 @@ const store = {
   set(s){ try{ localStorage.setItem('macfit', JSON.stringify(s)); }catch(e){} },
 };
 const saved = store.get();
-const state = Object.assign({chip:'m4', tier:'base', ram:16, b:8.2, quant:'q4', ctxk:8, variant:'16c', mode:'strict'}, saved);
+const state = Object.assign({dev:'mac', mob:'ip18pro', chip:'m4', tier:'base', ram:16, b:8.2, quant:'q4', ctxk:8, variant:'16c', mode:'strict'}, saved);
 // 载入旧存档时校验：芯片 / 档位 / 内存 / 量化 / 上下文必须合法
 (function sanitize(){
   normalizeMachine();
+  if(state.dev!=='mac' && !MOBILE[state.dev]) state.dev='mac';
+  if(state.dev!=='mac' && !MOBILE[state.dev].models.some(x=>x.id===state.mob)) state.mob=MOBILE[state.dev].models[0].id;
   if(!QUANTS.some(q=>q.id===state.quant)) state.quant='q4';
   if(!CTXS.includes(state.ctxk)) state.ctxk=8;
   if(typeof state.b!=='number' || !(state.b>=0.3 && state.b<=700)) state.b=8.2;
@@ -634,7 +688,20 @@ function clearRemote(){ remote = {kvSpec:null, act:null, name:null, vision:false
    计算核心
 ============================================================ */
 function machine(){
-  return {bw: chipBW(state.chip, state.tier, state.ram, state.variant), ram: state.ram};
+  if(state.dev==='mac'){
+    return {kind:'mac', bw: chipBW(state.chip, state.tier, state.ram, state.variant), ram: state.ram,
+      name:`${CHIPS[state.chip].label} ${CHIPS[state.chip].tiers[state.tier].label}`};
+  }
+  const mm=mobModel();
+  return {kind:state.dev, bw:mm.bw, ram:mm.ram, name:mm.full, chip:mm.chip, model:mm};
+}
+function budgetFor(m, mode){
+  // 统一返回 {limit, avail, reserve, ratio, mobile}
+  if(m.kind!=='mac'){
+    const b=mobileBudget(m.ram);
+    return {limit:b.avail, avail:b.avail, reserve:0, ratio:b.ratio, mobile:true};
+  }
+  return Object.assign({mobile:false}, gpuAvail(m.ram, mode));
 }
 function gpuAvail(ram, mode){
   // 保守口径：macOS 默认 GPU 上限（小内存约 67%，大内存约 75%）；宽松口径：sysctl 上调至约 90%
@@ -665,7 +732,8 @@ function verdictOf(total, avail){
 }
 function speedEst(weightsGB, activeB, bpw, machine){
   const bytes = (activeB ? activeB*bpw : weightsGB); // MoE 只读激活部分
-  return 0.65 * machine.bw / bytes;
+  const eff = machine.kind==='mac' ? 0.65 : 0.5;     // 移动端发热降频、调度开销更大，系数取低一些
+  return eff * machine.bw / bytes;
 }
 function speedLabel(t){
   if(t>=15) return '飞快';
@@ -719,82 +787,120 @@ function segRender(el, items, cur, onPick){
     el.appendChild(b);
   });
 }
+const MAC_CALC_MORE = 'macOS 会限制 GPU 能占用的统一内存比例：内存越小越保守（8GB 机型约 67%），越大越宽松（64GB 以上约 75%），这就是「保守」口径。在终端执行 <code>sudo sysctl iogpu.wired_limit_mb=XXXX</code>（单位 MB，重启后失效）可以上调到约 90%，即「宽松」口径——代价是留给系统的余量变少，内存吃满时整个系统可能卡死或崩溃，重启才恢复。';
+const MOB_CALC_MORE = 'iOS / iPadOS 不公开单个 App 的内存上限，也不会把全部内存都给一个 App：系统与后台常驻会占掉一部分，超过限制会被系统直接终止（Jetsam）。这里按社区实测经验估算前台可用预算：8GB 机型约 4GB、12GB 机型约 6.5GB、16GB 机型约 10GB。移动端没有 Mac 上那种 sysctl 可以调；想跑大一点的模型，优先关掉后台 App、把上下文降到 4k，或换 12GB / 16GB 机型。';
 function renderMachine(){
   normalizeMachine();
-  const c = CHIPS[state.chip];
-  const t = c.tiers[state.tier];
-  segRender($('seg-chip'), Object.keys(CHIPS).map(k=>({
-    value:k, label:CHIPS[k].label, title: CHIP_TIPS[k]||null,
-  })), state.chip, v=>{
-    state.chip=v;
-    const tiers=CHIPS[v].tiers;
-    if(!tiers[state.tier]) state.tier=Object.keys(tiers)[0];
-    normalizeMachine();
+  segRender($('seg-dev'), [
+    {value:'mac',label:'Mac'},
+    {value:'ipad',label:'iPad'},
+    {value:'iphone',label:'iPhone'},
+  ], state.dev, v=>{
+    state.dev=v;
+    if(v!=='mac' && !MOBILE[v].models.some(x=>x.id===state.mob)) state.mob=MOBILE[v].models[0].id;
     saveRender();
   });
-  const singleTier = Object.keys(c.tiers).length===1;
-  $('tier-label').style.display = singleTier ? 'none':'';
-  $('seg-tier').style.display = singleTier ? 'none':'';
-  if(!singleTier){
-    const tiers=c.tiers;
-    segRender($('seg-tier'), Object.keys(tiers).map(k=>({
-      value:k, label:tiers[k].label,
-      title: (TIER_TIPS[state.chip]&&TIER_TIPS[state.chip][k]) || null,
-    })), state.tier, v=>{
-      state.tier=v;
+  const isMac = state.dev==='mac';
+  $('mac-controls').style.display = isMac ? '' : 'none';
+  $('mob-controls').style.display = isMac ? 'none' : '';
+  if(isMac){
+    const c = CHIPS[state.chip];
+    const t = c.tiers[state.tier];
+    segRender($('seg-chip'), Object.keys(CHIPS).map(k=>({
+      value:k, label:CHIPS[k].label, title: CHIP_TIPS[k]||null,
+    })), state.chip, v=>{
+      state.chip=v;
+      const tiers=CHIPS[v].tiers;
+      if(!tiers[state.tier]) state.tier=Object.keys(tiers)[0];
       normalizeMachine();
       saveRender();
     });
-  }
-  // 同一档位的芯片版本（如 M3 Max 14 核 300 GB/s 与 16 核 400 GB/s）
-  const hasVariants = !!t.variants;
-  $('variant-label').style.display = hasVariants ? '':'none';
-  $('seg-variant').style.display = hasVariants ? 'flex':'none';
-  if(hasVariants){
-    const v = variantOf(state.chip, state.tier, state.variant);
-    $('variant-hint').textContent = `当前版本可选内存：${v.rams.join(' / ')} GB（点其他内存档会自动切换版本）`;
-    segRender($('seg-variant'), t.variants.map(x=>({
-      value:x.id, label:x.label, title:`可选内存：${x.rams.join(' / ')} GB`,
-    })), state.variant, id=>{
-      state.variant=id;
-      const vv=variantOf(state.chip, state.tier, id);
-      if(!vv.rams.includes(state.ram)) state.ram=nearestIn(vv.rams, state.ram);
-      saveRender();
+    const singleTier = Object.keys(c.tiers).length===1;
+    $('tier-label').style.display = singleTier ? 'none':'';
+    $('seg-tier').style.display = singleTier ? 'none':'';
+    if(!singleTier){
+      const tiers=c.tiers;
+      segRender($('seg-tier'), Object.keys(tiers).map(k=>({
+        value:k, label:tiers[k].label,
+        title: (TIER_TIPS[state.chip]&&TIER_TIPS[state.chip][k]) || null,
+      })), state.tier, v=>{
+        state.tier=v;
+        normalizeMachine();
+        saveRender();
+      });
+    }
+    // 同一档位的芯片版本（如 M3 Max 14 核 300 GB/s 与 16 核 400 GB/s）
+    const hasVariants = !!t.variants;
+    $('variant-label').style.display = hasVariants ? '':'none';
+    $('seg-variant').style.display = hasVariants ? 'flex':'none';
+    if(hasVariants){
+      const v = variantOf(state.chip, state.tier, state.variant);
+      $('variant-hint').textContent = `当前版本可选内存：${v.rams.join(' / ')} GB（点其他内存档会自动切换版本）`;
+      segRender($('seg-variant'), t.variants.map(x=>({
+        value:x.id, label:x.label, title:`可选内存：${x.rams.join(' / ')} GB`,
+      })), state.variant, id=>{
+        state.variant=id;
+        const vv=variantOf(state.chip, state.tier, id);
+        if(!vv.rams.includes(state.ram)) state.ram=nearestIn(vv.rams, state.ram);
+        saveRender();
+      });
+    }
+    // 计算口径：保守（系统默认）/ 宽松（sysctl 上调 GPU 上限后）
+    segRender($('seg-mode'), [
+      {value:'strict', label:'保守 · 系统默认'},
+      {value:'lenient', label:'宽松 · sysctl 上调后'},
+    ], state.mode, v=>{ state.mode=v; saveRender(); });
+    // 内存：只渲染该档位出厂提供的档位，不展示不存在的配置
+    const supported = t.rams;
+    segRender($('seg-ram'), supported.map(r=>({value:r,label:r+' GB'})), state.ram, v=>{
+      state.ram=v; normalizeMachine(); saveRender();
     });
+    let hint;
+    if(state.chip==='m6') hint='M6 目前仅搭载于 Mac mini：16GB 档 153 GB/s，24/32GB 档 170 GB/s；高性能机型为 M5 Pro / M5 Max / M5 Ultra';
+    else {
+      hint=`${c.label} ${t.label} 出厂可选内存：${supported.join(' / ')} GB`;
+      if(state.chip==='m4'&&state.tier==='max') hint+='（36GB 版 410 GB/s，48GB 及以上 546 GB/s）';
+      if(state.chip==='m5'&&state.tier==='max') hint+='（36GB 版 460 GB/s，48GB 及以上 614 GB/s）';
+      if(state.chip==='m3'&&state.tier==='max') hint+='（14 核版可选 36 / 96GB，16 核版可选 36 / 48 / 64 / 128GB）';
+    }
+    $('ram-hint').textContent = hint;
+  } else {
+    const d = MOBILE[state.dev];
+    const cur = mobModel();
+    $('mob-hint').textContent = `${cur.chip} · ${cur.ram}GB 内存 · 带宽约 ${cur.bw} GB/s（估算）`;
+    segRender($('seg-mob'), d.models.map(x=>({
+      value:x.id, label:x.name, title:`${x.full} · ${x.chip} · ${x.ram}GB 内存`,
+    })), cur.id, v=>{ state.mob=v; saveRender(); });
   }
-  // 计算口径：保守（系统默认）/ 宽松（sysctl 上调 GPU 上限后）
-  segRender($('seg-mode'), [
-    {value:'strict', label:'保守 · 系统默认'},
-    {value:'lenient', label:'宽松 · sysctl 上调后'},
-  ], state.mode, v=>{ state.mode=v; saveRender(); });
-  // 内存：只渲染该档位出厂提供的档位，不展示不存在的配置
-  const supported = t.rams;
-  segRender($('seg-ram'), supported.map(r=>({value:r,label:r+' GB'})), state.ram, v=>{
-    state.ram=v; normalizeMachine(); saveRender();
-  });
-  let hint;
-  if(state.chip==='m6') hint='M6 目前仅搭载于 Mac mini：16GB 档 153 GB/s，24/32GB 档 170 GB/s；高性能机型为 M5 Pro / M5 Max / M5 Ultra';
-  else {
-    hint=`${c.label} ${t.label} 出厂可选内存：${supported.join(' / ')} GB`;
-    if(state.chip==='m4'&&state.tier==='max') hint+='（36GB 版 410 GB/s，48GB 及以上 546 GB/s）';
-    if(state.chip==='m5'&&state.tier==='max') hint+='（36GB 版 460 GB/s，48GB 及以上 614 GB/s）';
-    if(state.chip==='m3'&&state.tier==='max') hint+='（14 核版可选 36 / 96GB，16 核版可选 36 / 48 / 64 / 128GB）';
-  }
-  $('ram-hint').textContent = hint;
 
   const m = machine();
-  const g = gpuAvail(m.ram, state.mode);
-  $('machine-strip').innerHTML = `
-    <div><dt>GPU 可用内存上限</dt><dd>${g.limit.toFixed(1)} <small>GB${state.mode==='strict'?'（默认）':''}</small></dd></div>
-    <div class="key"><dt>建议模型总占用</dt><dd>${g.avail.toFixed(1)} <small>GB</small></dd></div>
-    <div><dt>内存带宽</dt><dd>${m.bw.toFixed(m.bw<1000?1:0)} <small>GB/s</small></dd></div>`;
-  const ratioLine = `× GPU 内存上限 ${Math.round(g.ratio*100)}%${state.mode==='lenient'?'（sysctl 上调后）':'（macOS 默认）'} → ${g.limit.toFixed(1)} GB`;
-  $('calc-lines').innerHTML = [
-    `统一内存 ${m.ram} GB`,
-    ratioLine,
-    `− 系统与常驻应用预留 ${g.reserve.toFixed(1)} GB${state.mode==='lenient'?'（上限拉高后多留，防系统崩溃）':''}`,
-    `= 建议模型总占用 ≈ <b>${g.avail.toFixed(1)} GB</b>`,
-  ].join('<br>');
+  const g = budgetFor(m, state.mode);
+  if(isMac){
+    $('machine-strip').innerHTML = `
+      <div><dt>GPU 可用内存上限</dt><dd>${g.limit.toFixed(1)} <small>GB${state.mode==='strict'?'（默认）':''}</small></dd></div>
+      <div class="key"><dt>建议模型总占用</dt><dd>${g.avail.toFixed(1)} <small>GB</small></dd></div>
+      <div><dt>内存带宽</dt><dd>${m.bw.toFixed(m.bw<1000?1:0)} <small>GB/s</small></dd></div>`;
+    const ratioLine = `× GPU 内存上限 ${Math.round(g.ratio*100)}%${state.mode==='lenient'?'（sysctl 上调后）':'（macOS 默认）'} → ${g.limit.toFixed(1)} GB`;
+    $('calc-lines').innerHTML = [
+      `统一内存 ${m.ram} GB`,
+      ratioLine,
+      `− 系统与常驻应用预留 ${g.reserve.toFixed(1)} GB${state.mode==='lenient'?'（上限拉高后多留，防系统崩溃）':''}`,
+      `= 建议模型总占用 ≈ <b>${g.avail.toFixed(1)} GB</b>`,
+    ].join('<br>');
+    $('calc-more-body').innerHTML = MAC_CALC_MORE;
+  } else {
+    $('machine-strip').innerHTML = `
+      <div><dt>设备内存</dt><dd>${m.ram} <small>GB · ${m.chip}</small></dd></div>
+      <div class="key"><dt>App 可用内存预算</dt><dd>${g.avail.toFixed(1)} <small>GB（约 ${Math.round(g.ratio*100)}%）</small></dd></div>
+      <div><dt>内存带宽</dt><dd>${m.bw} <small>GB/s（估算）</small></dd></div>`;
+    $('calc-lines').innerHTML = [
+      `设备内存 ${m.ram} GB（${m.chip}）`,
+      `× 前台 App 可用比例约 ${Math.round(g.ratio*100)}%（iOS 经验值，非官方数值） → ${g.avail.toFixed(1)} GB`,
+      `− 系统与后台已另行占用，不再重复扣除`,
+      `= 建议模型总占用 ≈ <b>${g.avail.toFixed(1)} GB</b>`,
+    ].join('<br>');
+    $('calc-more-body').innerHTML = MOB_CALC_MORE;
+  }
 }
 
 /* ============================================================
@@ -883,8 +989,9 @@ function kvSpecFromConfig(cfg){
   if(types){
     const nFull = types.filter(x=>x==='full_attention').length;
     const nSw = types.filter(x=>x==='sliding_attention').length;
-    const nLin = types.filter(x=>x==='linear_attention').length;
-    const nOther = Math.max(0, L - nFull - nSw - nLin);
+    const nLin = types.filter(x=>/linear_attention|recurrent/i.test(String(x))).length;
+    const nConv = types.filter(x=>/^conv/i.test(String(x))).length; // LFM 等卷积层：只有固定大小 conv state，无 KV 缓存
+    const nOther = Math.max(0, L - nFull - nSw - nLin - nConv);
     const gkvh = tc.num_global_key_value_heads || kvh;
     const ghd = tc.global_head_dim || hd;
     spec.kv += mla ? 0.002048 * nFull * (mla + rope) : 0.004096 * nFull * gkvh * ghd;
@@ -1012,7 +1119,8 @@ $('parse-input').addEventListener('keydown',e=>{ if(e.key==='Enter') $('parse-bt
 function renderVerdict(){
   const q = QUANTS.find(x=>x.id===state.quant);
   const m = machine();
-  const g = gpuAvail(m.ram, state.mode);
+  const g = budgetFor(m, state.mode);
+  const isMacDev = m.kind==='mac';
   const spec = remote.kvSpec;
   const extra = remote.vision ? 1.0 : 0; // 视觉模型：图像编码器与图像 token 预留
   const c = calcModel({b:state.b, bpw:q.bpw, ctxk:state.ctxk, kind:'llm', kvSpec:spec, extra});
@@ -1023,19 +1131,28 @@ function renderVerdict(){
   const [bc,bt]=badges[v];
   const badge=$('v-badge'); badge.className='verdict-badge '+bc; badge.textContent=bt;
 
-  const curTier = CHIPS[state.chip].tiers[state.tier];
-  let chipName = `${CHIPS[state.chip].label} ${curTier.label}`;
-  if(curTier.variants){ const vv=variantOf(state.chip, state.tier, state.variant); chipName += vv.id==='14c' ? ' 14 核' : ' 16 核'; }
-  chipName += `（${m.ram}GB）`;
+  let chipName;
+  if(isMacDev){
+    const curTier = CHIPS[state.chip].tiers[state.tier];
+    chipName = `${CHIPS[state.chip].label} ${curTier.label}`;
+    if(curTier.variants){ const vv=variantOf(state.chip, state.tier, state.variant); chipName += vv.id==='14c' ? ' 14 核' : ' 16 核'; }
+    chipName += `（${m.ram}GB）`;
+  } else {
+    chipName = m.name;
+  }
   $('v-head').textContent = v==='good'
     ? `${chipName} 跑 ${fmtB(state.b)}B ${q.label} 很轻松`
     : v==='warn'
       ? `${chipName} 勉强能跑 ${fmtB(state.b)}B ${q.label}`
       : `${chipName} 跑不动 ${fmtB(state.b)}B ${q.label}`;
-  const notes={
+  const notes = isMacDev ? {
     good:`总占用约 <b>${c.total.toFixed(1)} GB</b>，上限 ${g.avail.toFixed(1)} GB，剩余空间够开其他应用。预估速度 <b>${sp.toFixed(1)} 字/秒</b>（${speedLabel(sp)}）。`,
     warn:`总占用约 <b>${c.total.toFixed(1)} GB</b>，贴着 ${g.avail.toFixed(1)} GB 的上限。跑之前关掉大型应用，或把上下文降到 4k、量化降到更低一档。预估速度 ${sp.toFixed(1)} 字/秒。`,
     bad:`需要约 <b>${c.total.toFixed(1)} GB</b>，超出 ${g.avail.toFixed(1)} GB 的可用上限。降到 Q4/Q3 量化、减小上下文，或换更小的参数量——见下方推荐。`
+  } : {
+    good:`总占用约 <b>${c.total.toFixed(1)} GB</b>，App 可用预算 ${g.avail.toFixed(1)} GB，留有余量。预估速度 <b>${sp.toFixed(1)} 字/秒</b>（${speedLabel(sp)}）；持续生成会发热降频，速度会掉一些。`,
+    warn:`总占用约 <b>${c.total.toFixed(1)} GB</b>，贴着 ${g.avail.toFixed(1)} GB 的前台可用预算。跑之前关掉后台 App，或把上下文降到 4k、量化降到更低一档；长时间生成会发热降频。预估速度 ${sp.toFixed(1)} 字/秒。`,
+    bad:`需要约 <b>${c.total.toFixed(1)} GB</b>，超出 ${g.avail.toFixed(1)} GB 的前台可用预算（iOS 可能会直接终止 App）。降到 Q4/Q3 量化、减小上下文，或换更小的模型——见下方推荐。`
   };
   $('v-note').innerHTML=notes[v];
 
@@ -1048,7 +1165,7 @@ function renderVerdict(){
   $('gs-k').style.width=(c.kv/c.total*100)+'%';
   $('gs-o').style.width=(c.ov/c.total*100)+'%';
   $('gauge-limit').style.left=pct(g.avail)+'%';
-  const metaRight=$('gauge-meta').children[1]; metaRight.textContent=`统一内存 ${m.ram} GB`;
+  const metaRight=$('gauge-meta').children[1]; metaRight.textContent=`${isMacDev?'统一内存':'设备内存'} ${m.ram} GB`;
   $('g-left').innerHTML = c.total>g.avail
     ? `占用 ${c.total.toFixed(1)} GB <span style="color:var(--bad);font-weight:700">· 超出 ${(c.total-g.avail).toFixed(1)} GB</span>`
     : `占用 ${c.total.toFixed(1)} GB`;
@@ -1078,10 +1195,18 @@ function renderVerdict(){
     const bigger=maxBFor(0.60, state.ctxk, g.avail);
     rec = `当前方案不错。${nextQ?`还想更省可以用 <b>${nextQ.label}</b>；`:''}同上下文下 Q4 稠密模型最多可跑到 <b class="mono">${bigger.toFixed(1)}B</b>。`;
   }
-  const minRam=minRamFor(c.total);
-  const ramLine = minRam===null
-    ? '没有 Mac 能跑它（已超出最大内存机型）'
-    : `这个配置的模型至少需要 <b>${minRam} GB</b> 统一内存的 Apple Silicon Mac（按保守口径${minRam<=m.ram?'，你的够用':''}）`;
+  let ramLine;
+  if(isMacDev){
+    const minRam=minRamFor(c.total);
+    ramLine = minRam===null
+      ? '没有 Mac 能跑它（已超出最大内存机型）'
+      : `这个配置的模型至少需要 <b>${minRam} GB</b> 统一内存的 Apple Silicon Mac（按保守口径${minRam<=m.ram?'，你的够用':''}）`;
+  } else {
+    const mm=minMobileFor(c.total);
+    ramLine = mm===null
+      ? '移动端没有机型能跑它——需要 Mac，或用「手机 App 连 Mac」的方案'
+      : `这个配置的模型至少需要 <b>${mm} GB</b> 内存的 iPhone / iPad（按移动端可用内存估算${mm<=m.ram?'，你的够用':''}）`;
+  }
   $('rec-box').innerHTML=`<span class="rec-tag">建议</span>${rec}<div class="rec-min">最低门槛：${ramLine}。</div>`;
 
   // 可调节空间：把每个旋钮能省多少 GB 摆出来（GGUF 与 MLX 各自成阶梯，降档建议不跨框架）
@@ -1098,11 +1223,15 @@ function renderVerdict(){
     const saveKv = c.kv - kvNext;
     if(saveKv >= 0.05) items.push(`上下文 ${state.ctxk}k → ${nxtK}k：KV 缓存省约 <b>${saveKv.toFixed(1)} GB</b>`);
   }
-  if(state.mode==='strict'){
-    const gl=gpuAvail(m.ram, 'lenient');
-    items.push(`切到宽松口径（sysctl 上调 GPU 上限）：可用上限 +<b>${(gl.avail-g.avail).toFixed(1)} GB</b>`);
+  if(isMacDev){
+    if(state.mode==='strict'){
+      const gl=gpuAvail(m.ram, 'lenient');
+      items.push(`切到宽松口径（sysctl 上调 GPU 上限）：可用上限 +<b>${(gl.avail-g.avail).toFixed(1)} GB</b>`);
+    } else {
+      items.push('当前已是宽松口径；若系统出现卡顿不稳，请切回保守口径');
+    }
   } else {
-    items.push('当前已是宽松口径；若系统出现卡顿不稳，请切回保守口径');
+    items.push('移动端内存由 iOS 统一管理，无法像 Mac 那样 sysctl 上调：关掉后台 App、缩短上下文可降低被系统终止的风险');
   }
   if(!items.length) items.push('当前组合已是最省配置——再想小只能换参数量更小的模型');
   $('levers').innerHTML=`<div class="lt">这些旋钮能腾出多少空间</div><ul>${items.map(x=>`<li>${x}</li>`).join('')}</ul>`;
@@ -1121,7 +1250,9 @@ function renderVerdict(){
       <td>${spx.toFixed(1)} 字/秒</td></tr>`;
   }).join('');
   $('quant-tbody').innerHTML=rowsQ;
-  $('quant-note').textContent = '速度按内存带宽估算（解码阶段），实测一般 ±30% 浮动；MLX 框架通常还会更快一些。MoE 模型速度按激活参数估算。';
+  $('quant-note').textContent = isMacDev
+    ? '速度按内存带宽估算（解码阶段），实测一般 ±30% 浮动；MLX 框架通常还会更快一些。MoE 模型速度按激活参数估算。'
+    : '速度按峰值内存带宽 × 0.5 估算，移动端持续生成会因发热降频变慢（可能低 20–40%）；MLX / LiteRT 等框架实测差异较大，仅供参考。MoE 模型速度按激活参数估算。';
 
   // 外链（优先用识别到的模型名，否则把参数量归一到社区通用规格）
   const COMMON_B=[0.5,0.8,1.5,2,3,4,5,7,8,9,12,14,16,20,24,27,32,35,40,48,56,70,72,80,90,110,120,122,235,284,320];
@@ -1139,25 +1270,31 @@ function fmtB(b){ return b<1 ? b.toFixed(1) : Math.round(b*10)/10; }
 ============================================================ */
 let typeFilter='chat';
 function renderTypeFilter(){
-  segRender($('seg-type'), [{value:'all',label:'全部'},...TYPE_ORDER.map(t=>({value:t,label:TYPE_LABELS[t]}))], typeFilter, v=>{ typeFilter=v; renderTypeFilter(); renderList(); });
+  segRender($('seg-type'), [{value:'all',label:'全部'},{value:'phone',label:'手机友好'},...TYPE_ORDER.map(t=>({value:t,label:TYPE_LABELS[t]}))], typeFilter, v=>{ typeFilter=v; renderTypeFilter(); renderList(); });
 }
-function modelFit(md, machine){
-  // 返回 {v:'good'|'warn'|'bad', need, minRam}
-  const g=gpuAvail(machine.ram, state.mode);
-  if(md.t==='image'){
-    const need=md.mem;
-    return {v:verdictOf(need, g.avail), need:`约 ${need} GB`, minRam:minRamFor(need)};
-  }
+function modelNeed(md){
+  // 该模型在 Q4 + 8k 上下文下的估算总占用（嵌入 / 语音按 Q8、图像按固定占用）
+  if(md.t==='image') return md.mem;
   const isWeights = md.t==='embed'||md.t==='asr';
   const c=calcModel({b:md.b, bpw:isWeights?1.06:0.60, ctxk:isWeights?0:8, kind:isWeights?'weights':'llm', kvSpec:isWeights?null:specOf(md)});
   let need=c.total;
   if(isWeights) need+=1;          // 嵌入 / 语音：额外给推理框架留 1GB
   if(md.t==='vision') need+=1;    // 视觉模型：图像编码器与图像 token 预留 1GB
-  return {v:verdictOf(need, g.avail), need:`约 ${need.toFixed(1)} GB`, minRam:minRamFor(need)};
+  return need;
+}
+function isPhoneFriendly(md){
+  // 12GB 机型（预算 6.5GB，留 5% 余量）能跑，算「手机友好」
+  return mobileBudget(12).avail*0.95 >= modelNeed(md);
+}
+function modelFit(md, machine){
+  const g=budgetFor(machine, state.mode);
+  const need=modelNeed(md);
+  return {v:verdictOf(need, g.avail), need:`约 ${need.toFixed(1)} GB`, minRam:minRamFor(need), minMob:minMobileFor(need), needVal:need};
 }
 function renderList(){
   const m=machine();
-  const list=MODELS.filter(x=>typeFilter==='all'||x.t===typeFilter);
+  const isMacDev = m.kind==='mac';
+  const list=MODELS.filter(x=> typeFilter==='all' ? true : typeFilter==='phone' ? isPhoneFriendly(x) : x.t===typeFilter);
   if(!list.length){ $('model-list').innerHTML='<div class="list-empty">这个分类下暂时没有条目。</div>'; return; }
   $('model-list').innerHTML=list.map(md=>{
     const f=modelFit(md,m);
@@ -1167,7 +1304,10 @@ function renderList(){
     const size = md.t==='image' ? `固定占用 ${md.mem} GB`
       : (md.t==='embed'||md.t==='asr') ? `${md.b}B · Q8 约 ${(md.b*1.06).toFixed(1)} GB`
       : `${fmtB(md.b)}B${md.act?`（激活 ${md.act}B）`:''} · Q4 约 ${(md.b*0.6).toFixed(1)} GB`;
-    const minRamLine = f.minRam ? `最低 ${f.minRam} GB 内存` : '超出最大内存机型';
+    const minRamLine = isMacDev
+      ? (f.minRam ? `最低 ${f.minRam} GB 内存` : '超出最大内存机型')
+      : (f.minMob ? `移动端最低 ${f.minMob}GB 机型` : '移动端跑不动');
+    const phoneTag = (isMacDev && isPhoneFriendly(md)) ? '<span>手机友好</span>' : '';
     const ctxLine = (md.t==='chat'||md.t==='code'||md.t==='vision') && md.ctx ? `<span>上下文 ${md.ctx>=1000?(Math.round(md.ctx/100)/10)+'M':md.ctx+'k'}</span>` : '';
     return `<div class="model-row">
       <div class="model-name">${md.n}<span class="badge" style="background:${bg};color:${fg}">${ft}</span></div>
@@ -1176,7 +1316,7 @@ function renderList(){
         ${md.t!=='image'?`<a href="${HF_SEARCH(ggq)}" target="_blank" rel="noopener">GGUF</a>`:''}
         <a href="${HF_MODEL(md.hf)}" target="_blank" rel="noopener">HF</a>
       </div>
-      <div class="model-meta"><span>${TYPE_LABELS[md.t]}</span><span>${size}</span>${ctxLine}<span>${minRamLine}</span></div>
+      <div class="model-meta"><span>${TYPE_LABELS[md.t]}</span><span>${size}</span>${ctxLine}<span>${minRamLine}</span>${phoneTag}</div>
       <div class="model-note">${md.note}</div>
     </div>`;
   }).join('');
@@ -1193,7 +1333,7 @@ function renderFaq(){
    装配
 ============================================================ */
 function saveRender(){
-  store.set({chip:state.chip,tier:state.tier,ram:state.ram,b:state.b,quant:state.quant,ctxk:state.ctxk,variant:state.variant,mode:state.mode,
+  store.set({dev:state.dev,mob:state.mob,chip:state.chip,tier:state.tier,ram:state.ram,b:state.b,quant:state.quant,ctxk:state.ctxk,variant:state.variant,mode:state.mode,
     remote:(remote.name||remote.kvSpec||remote.act)?remote:null});
   renderMachine(); renderParams(); renderVerdict(); renderList();
 }
