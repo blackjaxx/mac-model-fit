@@ -14,6 +14,8 @@ English | [简体中文](README.md)
 
 <img src="screenshot-mobile.jpg" width="300" alt="Mobile view">
 
+![One-tap sharing: copy verdict, QR code, system share](screenshot-share.jpg)
+
 ## Quick start
 
 - **Online**: <https://blackjaxx.github.io/mac-model-fit/>

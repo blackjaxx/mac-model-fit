@@ -14,6 +14,8 @@
 
 <img src="screenshot-mobile.jpg" width="300" alt="手机端">
 
+![一键分享：复制结论、二维码、系统分享](screenshot-share.jpg)
+
 ## 快速开始
 
 - **在线**：打开 <https://blackjaxx.github.io/mac-model-fit/>
