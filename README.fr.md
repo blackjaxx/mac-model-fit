@@ -40,6 +40,7 @@ Choisissez votre appareil, puis le modèle que vous souhaitez lancer : la page c
 
 ## Fonctionnalités
 
+- **Interface multilingue** : basculez entre 11 langues depuis le coin supérieur droit (chinois simplifié et traditionnel, anglais, japonais, coréen, russe, français, espagnol, allemand, portugais, italien) ; les packs de langue se chargent à la demande.
 - **Appareils couverts** : Mac (toute la gamme Apple Silicon M1–M6, spécifications vérifiées d'après le site officiel d'Apple en 2026-12, y compris les M3 Max 14 / 16 cœurs et les différences de paliers de mémoire), iPad (Pro M5 / Air M4 / mini 8 / entrée de gamme), iPhone (séries 18 Pro / 17 Pro / Air / 17 / 16)
 - **Détail de la formule du plafond mémoire** : les Mac gèrent deux modes, prudent et souple (sysctl) ; iPhone et iPad sont estimés d'après la mémoire disponible pour l'app au premier plan (8GB≈4GB, 12GB≈6.5GB, 16GB≈10GB)
 - **Glossaire** : définitions et conseils de choix pour le nombre de paramètres, la quantification et la fenêtre de contexte
@@ -80,7 +81,7 @@ Si un paramètre est invalide, la valeur disponible la plus proche est utilisée
 
 ## Confidentialité
 
-Une page statique unique : pas de backend, pas de build, pas de collecte de données, pas de statistiques tierces. Votre configuration reste dans le `localStorage` de votre propre navigateur. La seule requête réseau est la détection de modèles en ligne (via hf-mirror.com) ; si le service est injoignable, l'analyse se fait automatiquement d'après le nom du modèle.
+Une page statique unique : pas de backend, pas de build, pas de collecte de données, pas de statistiques tierces. Votre configuration reste dans le `localStorage` de votre propre navigateur. Il n'y a que deux types de requêtes réseau : la détection de modèles en ligne (via hf-mirror.com ; si le service est injoignable, l'analyse se fait d'après le nom du modèle) et le chargement d'un pack de langue (`lang/*.js`) depuis le même site lorsque vous changez de langue.
 
 ## Retours
 

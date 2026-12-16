@@ -40,6 +40,7 @@ Elige tu dispositivo y luego el modelo que quieres ejecutar: la página calcula 
 
 ## Funciones
 
+- **Interfaz multilingüe**: cambia entre 11 idiomas desde la esquina superior derecha (chino simplificado y tradicional, inglés, japonés, coreano, ruso, francés, español, alemán, portugués, italiano); los paquetes de idioma se cargan bajo demanda.
 - **Dispositivos cubiertos**: Mac (toda la gama Apple Silicon M1–M6, con especificaciones contrastadas con la web oficial de Apple en 2026-12, incluidas las variantes del M3 Max de 14 / 16 núcleos y las diferencias entre niveles de memoria), iPad (Pro M5 / Air M4 / mini 8 / gama de entrada), iPhone (series 18 Pro / 17 Pro / Air / 17 / 16)
 - **El límite de memoria, con la fórmula a la vista**: en Mac hay dos criterios, conservador y flexible (sysctl); en iPhone / iPad se estima a partir de la memoria disponible para la app en primer plano (8GB≈4GB, 12GB≈6.5GB, 16GB≈10GB)
 - **Glosario**: definiciones y consejos de elección sobre número de parámetros, cuantización y ventana de contexto
@@ -80,7 +81,7 @@ Si un parámetro no es válido, se recurre automáticamente al valor disponible 
 
 ## Privacidad
 
-Una sola página estática: sin backend, sin compilación, sin recolección de datos y sin analítica de terceros. La configuración se guarda solo en el `localStorage` de tu propio navegador. La única petición de red es la detección de modelos en línea (a través de hf-mirror.com); si no responde, se interpreta a partir del nombre del modelo.
+Una sola página estática: sin backend, sin compilación, sin recolección de datos y sin analítica de terceros. La configuración se guarda solo en el `localStorage` de tu propio navegador. Solo hay dos tipos de peticiones de red: la detección de modelos en línea (a través de hf-mirror.com; si no responde, se interpreta a partir del nombre del modelo) y la carga de un paquete de idioma (`lang/*.js`) desde el mismo sitio al cambiar de idioma.
 
 ## Comentarios
 

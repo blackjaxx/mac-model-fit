@@ -45,6 +45,16 @@ a{color:var(--accent);text-decoration:none}
 a:hover{text-decoration:underline}
 :focus-visible{outline:3px solid rgba(0,113,227,.45);outline-offset:2px;border-radius:6px}
 
+.topbar{display:flex;justify-content:flex-end;padding-top:22px}
+.lang{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--sub)}
+.lang select{
+  appearance:none;-webkit-appearance:none;border:1px solid var(--line);background:var(--surface);color:var(--ink);
+  font:inherit;font-size:13px;font-weight:600;padding:6px 28px 6px 12px;border-radius:999px;cursor:pointer;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%236e6e73' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 10px center;background-size:10px;transition:border-color .15s;
+}
+.lang select:hover{border-color:var(--accent)}
+
 /* ---------- header ---------- */
 header{padding:52px 0 8px}
 h1{font-size:clamp(26px,4.5vw,38px);font-weight:700;letter-spacing:-.02em;line-height:1.25}
@@ -161,7 +171,7 @@ h2{font-size:21px;font-weight:700;letter-spacing:-.01em}
 .gauge-seg.k{background:var(--kvbar)}
 .gauge-seg.o{background:var(--ovbar)}
 .gauge-limit{position:absolute;top:-7px;bottom:-7px;width:2px;background:var(--ink);border-radius:2px}
-.gauge-limit::after{content:"可用上限";position:absolute;top:-19px;left:50%;transform:translateX(-50%);font-size:11px;color:var(--ink);font-family:inherit;white-space:nowrap;font-weight:600}
+.gauge-limit::after{content:attr(data-label);position:absolute;top:-19px;left:50%;transform:translateX(-50%);font-size:11px;color:var(--ink);font-family:inherit;white-space:nowrap;font-weight:600}
 .legend{display:flex;gap:18px;flex-wrap:wrap;margin-top:10px;font-size:12.5px;color:var(--sub)}
 .legend span{display:inline-flex;align-items:center;gap:6px}
 .legend i{width:10px;height:10px;border-radius:3px;display:inline-block}
@@ -172,7 +182,7 @@ h2{font-size:21px;font-weight:700;letter-spacing:-.01em}
 .detail-grid dt{font-size:12px;color:var(--sub)}
 .detail-grid dd{font-family:var(--mono);font-size:16px;font-weight:600;margin-top:2px}
 .detail-grid dd small{font-family:inherit;color:var(--sub);font-weight:400;font-size:12px}
-.speed-desc{font-size:11px;color:var(--sub);font-family:inherit;white-space:nowrap}
+.speed-desc{font-size:11px;color:var(--sub);font-family:inherit;overflow-wrap:anywhere}
 
 /* ---------- recommendation & links ---------- */
 .rec-box{margin-top:18px;border:1px solid var(--line-soft);border-left:3px solid var(--accent);border-radius:var(--radius-sm);padding:14px 16px;background:var(--bg);font-size:14px}
@@ -265,6 +275,12 @@ footer{margin-top:60px;padding-top:20px;border-top:1px solid var(--line);color:v
 </head>
 <body>
 <div class="wrap">
+
+<div class="topbar">
+  <label class="lang" for="lang-sel"><span id="lang-label">语言</span>
+    <select id="lang-sel"></select>
+  </label>
+</div>
 
 <header>
   <h1>这台设备能跑多大的本地大模型？</h1>
@@ -398,7 +414,7 @@ footer{margin-top:60px;padding-top:20px;border-top:1px solid var(--line);color:v
           <div class="gauge-seg k" id="gs-k" title="KV 缓存"></div>
           <div class="gauge-seg o" id="gs-o" title="运行开销"></div>
         </div>
-        <div class="gauge-limit" id="gauge-limit"></div>
+        <div class="gauge-limit" id="gauge-limit" data-label="可用上限"></div>
       </div>
       <div class="legend">
         <span><i style="background:var(--wbar)"></i>模型权重</span>
@@ -773,10 +789,10 @@ function clearRemote(){ remote = {kvSpec:null, act:null, name:null, vision:false
 function machine(){
   if(state.dev==='mac'){
     return {kind:'mac', bw: chipBW(state.chip, state.tier, state.ram, state.variant), ram: state.ram,
-      name:`${CHIPS[state.chip].label} ${CHIPS[state.chip].tiers[state.tier].label}`};
+      name:`${CHIPS[state.chip].label} ${tr(CHIPS[state.chip].tiers[state.tier].label)}`};
   }
   const mm=mobModel();
-  return {kind:state.dev, bw:mm.bw, ram:mm.ram, name:mm.full, chip:mm.chip, model:mm};
+  return {kind:state.dev, bw:mm.bw, ram:mm.ram, name:tr(mm.full), chip:mm.chip, model:mm};
 }
 function budgetFor(m, mode){
   // 统一返回 {limit, avail, reserve, ratio, mobile}
@@ -819,10 +835,10 @@ function speedEst(weightsGB, activeB, bpw, machine){
   return eff * machine.bw / bytes;
 }
 function speedLabel(t){
-  if(t>=15) return '飞快';
-  if(t>=8) return '流畅';
-  if(t>=3) return '能用，有耐心';
-  return '很慢';
+  if(t>=15) return tr('飞快');
+  if(t>=8) return tr('流畅');
+  if(t>=3) return tr('能用，有耐心');
+  return tr('很慢');
 }
 function maxBFor(bpw, ctxk, avail){
   // 对数扫描找最大可跑参数量（稠密 LLM）；推荐值按 85% 预算留安全余量
@@ -858,6 +874,115 @@ const HF_MODEL = id => `https://huggingface.co/${id}`;
    渲染：① 机器
 ============================================================ */
 const $ = id => document.getElementById(id);
+
+/* ============================================================
+   多语言：以中文原文为 key，缺译文时自动回退中文
+============================================================ */
+const LANGS = [
+  {code:'zh', name:'简体中文', file:null},
+  {code:'en', name:'English', file:'lang/en.js'},
+  {code:'zh-TW', name:'繁體中文', file:'lang/zh-TW.js'},
+  {code:'ja', name:'日本語', file:'lang/ja.js'},
+  {code:'ko', name:'한국어', file:'lang/ko.js'},
+  {code:'ru', name:'Русский', file:'lang/ru.js'},
+  {code:'fr', name:'Français', file:'lang/fr.js'},
+  {code:'es', name:'Español', file:'lang/es.js'},
+  {code:'de', name:'Deutsch', file:'lang/de.js'},
+  {code:'pt-BR', name:'Português', file:'lang/pt-BR.js'},
+  {code:'it', name:'Italiano', file:'lang/it.js'},
+];
+let LANG = null;
+function tr(src, params){
+  if(src==null) return src;
+  let s = (LANG && LANG.map[src]) || src;
+  if(params) s = s.replace(/\{(\w+)\}/g, (m,k)=> (k in params ? params[k] : m));
+  return s;
+}
+const TR_ATTRS = ['title','placeholder','alt','aria-label'];
+const SKIP_TAGS = /^(SCRIPT|STYLE|NOSCRIPT|OPTION)$/;
+const SRC_NODES = [], SRC_ATTRS = [];
+function walkText(cb){
+  const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
+    acceptNode: n => SKIP_TAGS.test(n.parentNode.nodeName) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT,
+  });
+  while(w.nextNode()) cb(w.currentNode);
+}
+function snapshotDOM(){
+  walkText(n => SRC_NODES.push([n, n.nodeValue]));
+  document.body.querySelectorAll(TR_ATTRS.map(a=>'['+a+']').join(',')).forEach(el=>{
+    TR_ATTRS.forEach(a=>{ if(el.hasAttribute(a)) SRC_ATTRS.push([el, a, el.getAttribute(a)]); });
+  });
+}
+function restoreDOM(){
+  for(const [n,v] of SRC_NODES) if(n.parentNode) n.nodeValue = v;
+  for(const [el,a,v] of SRC_ATTRS) if(el.isConnected) el.setAttribute(a, v);
+}
+function translateDOM(){
+  if(!LANG) return;
+  const map = LANG.map;
+  walkText(n=>{
+    const raw = n.nodeValue, key = raw.trim();
+    if(key && map[key]!=null) n.nodeValue = raw.replace(key, ()=>map[key]);
+  });
+  document.body.querySelectorAll(TR_ATTRS.map(a=>'['+a+']').join(',')).forEach(el=>{
+    for(const a of TR_ATTRS){
+      const v = el.getAttribute(a);
+      if(v && map[v.trim()]!=null) el.setAttribute(a, map[v.trim()]);
+    }
+  });
+}
+const SRC_TITLE = document.title;
+const SRC_DESC = (document.querySelector('meta[name="description"]')||{}).content || '';
+function loadLang(code){
+  return new Promise((res, rej)=>{
+    const l = LANGS.find(x=>x.code===code);
+    if(!l || !l.file){ LANG = null; res(); return; }
+    const s = document.createElement('script');
+    s.src = l.file;
+    s.onload = ()=>{
+      const pack = window.MACFIT_LANG;
+      if(pack && pack.code===code && pack.map){ LANG = pack; res(); }
+      else rej(new Error('bad pack: '+code));
+    };
+    s.onerror = ()=>rej(new Error('load failed: '+code));
+    document.head.appendChild(s);
+  });
+}
+function matchLang(tag){
+  if(!tag) return null;
+  const t = String(tag).toLowerCase();
+  const exact = LANGS.find(l=>l.code.toLowerCase()===t);
+  if(exact) return exact;
+  if(t.startsWith('zh')) return LANGS.find(l=>l.code===(t.includes('tw')||t.includes('hk')||t.includes('mo') ? 'zh-TW' : 'zh'));
+  const base = t.split('-')[0];
+  return LANGS.find(l=>l.code.toLowerCase()===base || l.code.toLowerCase().startsWith(base+'-')) || null;
+}
+function pickLang(){
+  let saved = null;
+  try{ saved = localStorage.getItem('macfit.lang'); }catch(e){}
+  return matchLang(new URLSearchParams(location.search).get('lang')) || matchLang(saved) || matchLang(navigator.language) || LANGS[0];
+}
+function applyLang(){
+  restoreDOM();
+  $('parse-status').innerHTML = '';
+  renderTypeFilter(); renderFaq(); saveRender(false);
+  hint();
+  translateDOM();
+  document.documentElement.lang = LANG ? LANG.code : 'zh-CN';
+  document.title = tr(SRC_TITLE);
+  const d = document.querySelector('meta[name="description"]');
+  if(d) d.content = tr(SRC_DESC);
+  $('lang-sel').value = LANG ? LANG.code : 'zh';
+}
+async function setLang(code, persist){
+  try{ await loadLang(code); }catch(e){ LANG = null; }
+  if(persist){
+    try{ localStorage.setItem('macfit.lang', LANG ? LANG.code : 'zh'); }catch(e){}
+    const u = new URL(location.href); u.searchParams.delete('lang');
+    try{ history.replaceState(null, '', u.pathname + u.search + location.hash); }catch(e){}
+  }
+  applyLang();
+}
 function segRender(el, items, cur, onPick){
   el.innerHTML='';
   items.forEach(it=>{
@@ -890,7 +1015,7 @@ function renderMachine(){
     const c = CHIPS[state.chip];
     const t = c.tiers[state.tier];
     segRender($('seg-chip'), Object.keys(CHIPS).map(k=>({
-      value:k, label:CHIPS[k].label, title: CHIP_TIPS[k]||null,
+      value:k, label:CHIPS[k].label, title: CHIP_TIPS[k]?tr(CHIP_TIPS[k]):null,
     })), state.chip, v=>{
       state.chip=v;
       const tiers=CHIPS[v].tiers;
@@ -904,8 +1029,8 @@ function renderMachine(){
     if(!singleTier){
       const tiers=c.tiers;
       segRender($('seg-tier'), Object.keys(tiers).map(k=>({
-        value:k, label:tiers[k].label,
-        title: (TIER_TIPS[state.chip]&&TIER_TIPS[state.chip][k]) || null,
+        value:k, label:tr(tiers[k].label),
+        title: (TIER_TIPS[state.chip]&&TIER_TIPS[state.chip][k]) ? tr(TIER_TIPS[state.chip][k]) : null,
       })), state.tier, v=>{
         state.tier=v;
         normalizeMachine();
@@ -918,9 +1043,9 @@ function renderMachine(){
     $('seg-variant').style.display = hasVariants ? 'flex':'none';
     if(hasVariants){
       const v = variantOf(state.chip, state.tier, state.variant);
-      $('variant-hint').textContent = `当前版本可选内存：${v.rams.join(' / ')} GB（点其他内存档会自动切换版本）`;
+      $('variant-hint').textContent = tr('当前版本可选内存：{list} GB（点其他内存档会自动切换版本）', {list:v.rams.join(' / ')});
       segRender($('seg-variant'), t.variants.map(x=>({
-        value:x.id, label:x.label, title:`可选内存：${x.rams.join(' / ')} GB`,
+        value:x.id, label:tr(x.label), title:tr('可选内存：{list} GB', {list:x.rams.join(' / ')}),
       })), state.variant, id=>{
         state.variant=id;
         const vv=variantOf(state.chip, state.tier, id);
@@ -930,8 +1055,8 @@ function renderMachine(){
     }
     // 计算口径：保守（系统默认）/ 宽松（sysctl 上调 GPU 上限后）
     segRender($('seg-mode'), [
-      {value:'strict', label:'保守 · 系统默认'},
-      {value:'lenient', label:'宽松 · sysctl 上调后'},
+      {value:'strict', label:tr('保守 · 系统默认')},
+      {value:'lenient', label:tr('宽松 · sysctl 上调后')},
     ], state.mode, v=>{ state.mode=v; saveRender(); });
     // 内存：只渲染该档位出厂提供的档位，不展示不存在的配置
     const supported = t.rams;
@@ -939,20 +1064,20 @@ function renderMachine(){
       state.ram=v; normalizeMachine(); saveRender();
     });
     let hint;
-    if(state.chip==='m6') hint='M6 目前仅搭载于 Mac mini：16GB 档 153 GB/s，24/32GB 档 170 GB/s；高性能机型为 M5 Pro / M5 Max / M5 Ultra';
+    if(state.chip==='m6') hint=tr('M6 目前仅搭载于 Mac mini：16GB 档 153 GB/s，24/32GB 档 170 GB/s；高性能机型为 M5 Pro / M5 Max / M5 Ultra');
     else {
-      hint=`${c.label} ${t.label} 出厂可选内存：${supported.join(' / ')} GB`;
-      if(state.chip==='m4'&&state.tier==='max') hint+='（36GB 版 410 GB/s，48GB 及以上 546 GB/s）';
-      if(state.chip==='m5'&&state.tier==='max') hint+='（36GB 版 460 GB/s，48GB 及以上 614 GB/s）';
-      if(state.chip==='m3'&&state.tier==='max') hint+='（14 核版可选 36 / 96GB，16 核版可选 36 / 48 / 64 / 128GB）';
+      hint=tr('{chip} {tier} 出厂可选内存：{list} GB', {chip:c.label, tier:tr(t.label), list:supported.join(' / ')});
+      if(state.chip==='m4'&&state.tier==='max') hint+=tr('（36GB 版 410 GB/s，48GB 及以上 546 GB/s）');
+      if(state.chip==='m5'&&state.tier==='max') hint+=tr('（36GB 版 460 GB/s，48GB 及以上 614 GB/s）');
+      if(state.chip==='m3'&&state.tier==='max') hint+=tr('（14 核版可选 36 / 96GB，16 核版可选 36 / 48 / 64 / 128GB）');
     }
     $('ram-hint').textContent = hint;
   } else {
     const d = MOBILE[state.dev];
     const cur = mobModel();
-    $('mob-hint').textContent = `${cur.chip} · ${cur.ram}GB 内存 · 带宽约 ${cur.bw} GB/s（估算）`;
+    $('mob-hint').textContent = tr('{chip} · {ram}GB 内存 · 带宽约 {bw} GB/s（估算）', {chip:cur.chip, ram:cur.ram, bw:cur.bw});
     segRender($('seg-mob'), d.models.map(x=>({
-      value:x.id, label:x.name, title:`${x.full} · ${x.chip} · ${x.ram}GB 内存`,
+      value:x.id, label:tr(x.name), title:tr('{full} · {chip} · {ram}GB 内存', {full:tr(x.full), chip:x.chip, ram:x.ram}),
     })), cur.id, v=>{ state.mob=v; saveRender(); });
   }
 
@@ -960,29 +1085,29 @@ function renderMachine(){
   const g = budgetFor(m, state.mode);
   if(isMac){
     $('machine-strip').innerHTML = `
-      <div><dt>GPU 可用内存上限</dt><dd>${g.limit.toFixed(1)} <small>GB${state.mode==='strict'?'（默认）':''}</small></dd></div>
-      <div class="key"><dt>建议模型总占用</dt><dd>${g.avail.toFixed(1)} <small>GB</small></dd></div>
-      <div><dt>内存带宽</dt><dd>${m.bw.toFixed(m.bw<1000?1:0)} <small>GB/s</small></dd></div>`;
-    const ratioLine = `× GPU 内存上限 ${Math.round(g.ratio*100)}%${state.mode==='lenient'?'（sysctl 上调后）':'（macOS 默认）'} → ${g.limit.toFixed(1)} GB`;
+      <div><dt>${tr('GPU 可用内存上限')}</dt><dd>${g.limit.toFixed(1)} <small>GB${state.mode==='strict'?tr('（默认）'):''}</small></dd></div>
+      <div class="key"><dt>${tr('建议模型总占用')}</dt><dd>${g.avail.toFixed(1)} <small>GB</small></dd></div>
+      <div><dt>${tr('内存带宽')}</dt><dd>${m.bw.toFixed(m.bw<1000?1:0)} <small>GB/s</small></dd></div>`;
+    const ratioLine = tr('× GPU 内存上限 {pct}%{note} → {limit} GB', {pct:Math.round(g.ratio*100), note:tr(state.mode==='lenient'?'（sysctl 上调后）':'（macOS 默认）'), limit:g.limit.toFixed(1)});
     $('calc-lines').innerHTML = [
-      `统一内存 ${m.ram} GB`,
+      tr('统一内存 {ram} GB', {ram:m.ram}),
       ratioLine,
-      `− 系统与常驻应用预留 ${g.reserve.toFixed(1)} GB${state.mode==='lenient'?'（上限拉高后多留，防系统崩溃）':''}`,
-      `= 建议模型总占用 ≈ <b>${g.avail.toFixed(1)} GB</b>`,
+      tr('− 系统与常驻应用预留 {reserve} GB{note}', {reserve:g.reserve.toFixed(1), note:state.mode==='lenient'?tr('（上限拉高后多留，防系统崩溃）'):''}),
+      tr('= 建议模型总占用 ≈ <b>{avail} GB</b>', {avail:g.avail.toFixed(1)}),
     ].join('<br>');
-    $('calc-more-body').innerHTML = MAC_CALC_MORE;
+    $('calc-more-body').innerHTML = tr(MAC_CALC_MORE);
   } else {
     $('machine-strip').innerHTML = `
-      <div><dt>设备内存</dt><dd>${m.ram} <small>GB · ${m.chip}</small></dd></div>
-      <div class="key"><dt>App 可用内存预算</dt><dd>${g.avail.toFixed(1)} <small>GB（约 ${Math.round(g.ratio*100)}%）</small></dd></div>
-      <div><dt>内存带宽</dt><dd>${m.bw} <small>GB/s（估算）</small></dd></div>`;
+      <div><dt>${tr('设备内存')}</dt><dd>${m.ram} <small>GB · ${m.chip}</small></dd></div>
+      <div class="key"><dt>${tr('App 可用内存预算')}</dt><dd>${g.avail.toFixed(1)} <small>${tr('GB（约 {pct}%）', {pct:Math.round(g.ratio*100)})}</small></dd></div>
+      <div><dt>${tr('内存带宽')}</dt><dd>${m.bw} <small>${tr('GB/s（估算）')}</small></dd></div>`;
     $('calc-lines').innerHTML = [
-      `设备内存 ${m.ram} GB（${m.chip}）`,
-      `× 前台 App 可用比例约 ${Math.round(g.ratio*100)}%（iOS 经验值，非官方数值） → ${g.avail.toFixed(1)} GB`,
-      `− 系统与后台已另行占用，不再重复扣除`,
-      `= 建议模型总占用 ≈ <b>${g.avail.toFixed(1)} GB</b>`,
+      tr('设备内存 {ram} GB（{chip}）', {ram:m.ram, chip:m.chip}),
+      tr('× 前台 App 可用比例约 {pct}%（iOS 经验值，非官方数值） → {avail} GB', {pct:Math.round(g.ratio*100), avail:g.avail.toFixed(1)}),
+      tr('− 系统与后台已另行占用，不再重复扣除'),
+      tr('= 建议模型总占用 ≈ <b>{avail} GB</b>', {avail:g.avail.toFixed(1)}),
     ].join('<br>');
-    $('calc-more-body').innerHTML = MOB_CALC_MORE;
+    $('calc-more-body').innerHTML = tr(MOB_CALC_MORE);
   }
 }
 
@@ -1094,7 +1219,7 @@ function kvSpecFromConfig(cfg){
 async function fetchRemote(id, statusEl){
   const ctrl=new AbortController(); const t=setTimeout(()=>ctrl.abort(),6000);
   try{
-    statusEl.innerHTML='正在联网核对模型信息…';
+    statusEl.innerHTML=tr('正在联网核对模型信息…');
     const r=await fetch(`https://hf-mirror.com/api/models/${id}`,{signal:ctrl.signal});
     clearTimeout(t);
     if(!r.ok) throw new Error('HTTP '+r.status);
@@ -1125,17 +1250,17 @@ async function fetchRemote(id, statusEl){
 $('parse-btn').onclick=async()=>{
   const inp=$('parse-input'), st=$('parse-status');
   const raw=inp.value.trim();
-  if(!raw){ st.innerHTML='<span class="bad">请先粘贴模型链接或名称</span>'; return; }
+  if(!raw){ st.innerHTML=tr('<span class="bad">请先粘贴模型链接或名称</span>'); return; }
   const p=parseInput(raw);
   const known=findKnown(p);
   const isLlmKind = known && (known.t==='chat'||known.t==='code'||known.t==='vision');
   if(known && !isLlmKind){
-    st.innerHTML=`<span class="ok">已匹配内置清单：</span>${known.n} 属于${TYPE_LABELS[known.t]}模型，请在下方「热门模型清单」里查看适配结论（或用参数量输入框按权重估算）。`;
+    st.innerHTML=`<span class="ok">${tr('已匹配内置清单：')}</span>${tr('{name} 属于{kind}模型，请在下方「热门模型清单」里查看适配结论（或用参数量输入框按权重估算）。', {name:known.n, kind:tr(TYPE_LABELS[known.t])})}`;
     return;
   }
   const parsedB = isLlmKind ? known.b : p.b;
   if(!parsedB && !p.id){
-    st.innerHTML = '<span class="bad">没认出参数量。</span>试试完整模型名，如 <b>Qwen/Qwen3.5-9B</b> 或 <b>Qwen3.5-9B-GGUF</b>';
+    st.innerHTML = tr('<span class="bad">没认出参数量。</span>试试完整模型名，如 <b>Qwen/Qwen3.5-9B</b> 或 <b>Qwen3.5-9B-GGUF</b>');
     return;
   }
   clearRemote();
@@ -1154,8 +1279,12 @@ $('parse-btn').onclick=async()=>{
   if(!isLlmKind && (p.kind==='chat'||p.kind==='code'||p.kind==='vision')){ state.ctxk = 8; }
   saveRender();
   st.innerHTML = parsedB
-    ? `<span class="ok">${isLlmKind?'已匹配内置清单：':'已按名称解析：'}</span>约 ${state.b}B 参数${remote.act?` · MoE 激活 ${remote.act}B`:''}${p.quant?` · ${p.quant}`:''}${p.kind!=='chat'?` · ${TYPE_LABELS[p.kind]}`:''}，${p.id?'正在联网核对…':'可直接使用下方结果。'}`
-    : (p.id ? '正在联网核对…' : '<span class="bad">没认出参数量。</span>试试完整模型名，如 <b>Qwen/Qwen3.5-9B</b> 或 <b>Qwen3.5-9B-GGUF</b>');
+    ? `<span class="ok">${tr(isLlmKind?'已匹配内置清单：':'已按名称解析：')}</span>${tr('约 {b}B 参数{act}{quant}{kind}，{tail}', {
+        b:state.b, act:remote.act?tr(' · MoE 激活 {act}B', {act:remote.act}):'',
+        quant:p.quant?` · ${p.quant}`:'',
+        kind:p.kind!=='chat'?tr(' · {kind}', {kind:tr(TYPE_LABELS[p.kind])}):'',
+        tail:tr(p.id?'正在联网核对…':'可直接使用下方结果。')})}`
+    : (p.id ? tr('正在联网核对…') : tr('<span class="bad">没认出参数量。</span>试试完整模型名，如 <b>Qwen/Qwen3.5-9B</b> 或 <b>Qwen3.5-9B-GGUF</b>'));
   if(p.id){
     const r=await fetchRemote(p.id, st);
     if(r){
@@ -1172,25 +1301,25 @@ $('parse-btn').onclick=async()=>{
       remote.source='online';
       saveRender();
       const bits=[];
-      if(r.b && !isLlmKind) bits.push(`约 ${r.b}B 参数`);
-      if(r.ctxMax){ const cm=r.ctxMax/1048576; bits.push(`最大上下文 ${r.ctxMax>=1048576 ? (Number.isInteger(cm)?cm:cm.toFixed(1))+'M' : Math.round(r.ctxMax/1000)+'k'}`); }
-      if(r.kvSpec) bits.push('KV 按 config 精确计算');
-      bits.push(TYPE_LABELS[p.kind]||'语言模型');
+      if(r.b && !isLlmKind) bits.push(tr('约 {b}B 参数', {b:r.b}));
+      if(r.ctxMax){ const cm=r.ctxMax/1048576; bits.push(tr('最大上下文 {ctx}', {ctx:r.ctxMax>=1048576 ? (Number.isInteger(cm)?cm:cm.toFixed(1))+'M' : Math.round(r.ctxMax/1000)+'k'})); }
+      if(r.kvSpec) bits.push(tr('KV 按 config 精确计算'));
+      bits.push(tr(TYPE_LABELS[p.kind]||'语言模型'));
       if(!r.b && !r.ctxMax && !r.kvSpec){
-        st.innerHTML=`<span class="ok">已联网确认仓库存在：</span>GGUF / 量化仓库没有 config，沿用内置清单数据（约 ${state.b}B 参数 · ${TYPE_LABELS[p.kind]||'语言模型'}）。`;
+        st.innerHTML=`<span class="ok">${tr('已联网确认仓库存在：')}</span>${tr('GGUF / 量化仓库没有 config，沿用内置清单数据（约 {b}B 参数 · {kind}）。', {b:state.b, kind:tr(TYPE_LABELS[p.kind]||'语言模型')})}`;
       } else {
-        st.innerHTML=`<span class="ok">已联网核对（HF 镜像）：</span>${bits.join(' · ')}`;
+        st.innerHTML=`<span class="ok">${tr('已联网核对（HF 镜像）：')}</span>${bits.join(' · ')}`;
       }
       return;
     }
     st.innerHTML = parsedB
-      ? `<span class="bad">联网不可达（或仓库不存在）</span>，已按${isLlmKind?'内置清单':'名称'}解析：约 ${state.b}B 参数。可以直接使用下方结果。`
-      : '<span class="bad">联网不可达（或仓库不存在）</span>，也没能从名称里认出参数量——请手动填写参数量。';
+      ? `<span class="bad">${tr('联网不可达（或仓库不存在）')}</span>${tr('，已按{by}解析：约 {b}B 参数。可以直接使用下方结果。', {by:tr(isLlmKind?'内置清单':'名称'), b:state.b})}`
+      : tr('<span class="bad">联网不可达（或仓库不存在）</span>，也没能从名称里认出参数量——请手动填写参数量。');
   } else {
     if(parsedB){
-      st.innerHTML = `<span class="ok">${isLlmKind?'已匹配内置清单：':'已按名称解析：'}</span>约 ${state.b}B 参数${remote.act?` · MoE 激活 ${remote.act}B`:''}。粘贴完整仓库链接（如 Qwen/Qwen3.5-9B）可联网核对更精确。`;
+      st.innerHTML = `<span class="ok">${tr(isLlmKind?'已匹配内置清单：':'已按名称解析：')}</span>${tr('约 {b}B 参数{act}。粘贴完整仓库链接（如 Qwen/Qwen3.5-9B）可联网核对更精确。', {b:state.b, act:remote.act?tr(' · MoE 激活 {act}B', {act:remote.act}):''})}`;
     } else {
-      st.innerHTML = '<span class="bad">没认出参数量。</span>试试完整模型名，如 <b>Qwen/Qwen3.5-9B</b> 或 <b>Qwen3.5-9B-GGUF</b>';
+      st.innerHTML = tr('<span class="bad">没认出参数量。</span>试试完整模型名，如 <b>Qwen/Qwen3.5-9B</b> 或 <b>Qwen3.5-9B-GGUF</b>');
     }
   }
 };
@@ -1210,37 +1339,35 @@ function renderVerdict(){
   const v = verdictOf(c.total, g.avail);
   const sp = speedEst(c.weights, remote.act, q.bpw, m);
 
-  const badges={good:['v-good','流畅','跑得动，还有余量'],warn:['v-warn','吃力','能跑，但要小心'],bad:['v-bad','跑不动','内存不够了']};
+  const badges={good:['v-good',tr('流畅'),tr('跑得动，还有余量')],warn:['v-warn',tr('吃力'),tr('能跑，但要小心')],bad:['v-bad',tr('跑不动'),tr('内存不够了')]};
   const [bc,bt]=badges[v];
   const badge=$('v-badge'); badge.className='verdict-badge '+bc; badge.textContent=bt;
 
   let chipName;
   if(isMacDev){
     const curTier = CHIPS[state.chip].tiers[state.tier];
-    chipName = `${CHIPS[state.chip].label} ${curTier.label}`;
-    if(curTier.variants){ const vv=variantOf(state.chip, state.tier, state.variant); chipName += vv.id==='14c' ? ' 14 核' : ' 16 核'; }
-    chipName += `（${m.ram}GB）`;
+    chipName = `${CHIPS[state.chip].label} ${tr(curTier.label)}`;
+    if(curTier.variants){ const vv=variantOf(state.chip, state.tier, state.variant); chipName += ' ' + tr(vv.id==='14c' ? '14 核' : '16 核'); }
+    chipName += tr('（{ram}GB）', {ram:m.ram});
   } else {
     chipName = m.name;
   }
-  $('v-head').textContent = v==='good'
-    ? `${chipName} 跑 ${fmtB(state.b)}B ${q.label} 很轻松`
-    : v==='warn'
-      ? `${chipName} 勉强能跑 ${fmtB(state.b)}B ${q.label}`
-      : `${chipName} 跑不动 ${fmtB(state.b)}B ${q.label}`;
+  $('v-head').textContent = tr(v==='good' ? '{chip} 跑 {b}B {quant} 很轻松' : v==='warn' ? '{chip} 勉强能跑 {b}B {quant}' : '{chip} 跑不动 {b}B {quant}',
+    {chip:chipName, b:fmtB(state.b), quant:q.label});
+  const np = {total:c.total.toFixed(1), avail:g.avail.toFixed(1), sp:sp.toFixed(1), speed:speedLabel(sp)};
   const notes = isMacDev ? {
-    good:`总占用约 <b>${c.total.toFixed(1)} GB</b>，上限 ${g.avail.toFixed(1)} GB，剩余空间够开其他应用。预估速度 <b>${sp.toFixed(1)} 字/秒</b>（${speedLabel(sp)}）。`,
-    warn:`总占用约 <b>${c.total.toFixed(1)} GB</b>，贴着 ${g.avail.toFixed(1)} GB 的上限。跑之前关掉大型应用，或把上下文降到 4k、量化降到更低一档。预估速度 ${sp.toFixed(1)} 字/秒。`,
-    bad:`需要约 <b>${c.total.toFixed(1)} GB</b>，超出 ${g.avail.toFixed(1)} GB 的可用上限。降到 Q4/Q3 量化、减小上下文，或换更小的参数量——见下方推荐。`
+    good:tr('总占用约 <b>{total} GB</b>，上限 {avail} GB，剩余空间够开其他应用。预估速度 <b>{sp} 字/秒</b>（{speed}）。', np),
+    warn:tr('总占用约 <b>{total} GB</b>，贴着 {avail} GB 的上限。跑之前关掉大型应用，或把上下文降到 4k、量化降到更低一档。预估速度 {sp} 字/秒。', np),
+    bad:tr('需要约 <b>{total} GB</b>，超出 {avail} GB 的可用上限。降到 Q4/Q3 量化、减小上下文，或换更小的参数量——见下方推荐。', np),
   } : {
-    good:`总占用约 <b>${c.total.toFixed(1)} GB</b>，App 可用预算 ${g.avail.toFixed(1)} GB，留有余量。预估速度 <b>${sp.toFixed(1)} 字/秒</b>（${speedLabel(sp)}）；持续生成会发热降频，速度会掉一些。`,
-    warn:`总占用约 <b>${c.total.toFixed(1)} GB</b>，贴着 ${g.avail.toFixed(1)} GB 的前台可用预算。跑之前关掉后台 App，或把上下文降到 4k、量化降到更低一档；长时间生成会发热降频。预估速度 ${sp.toFixed(1)} 字/秒。`,
-    bad:`需要约 <b>${c.total.toFixed(1)} GB</b>，超出 ${g.avail.toFixed(1)} GB 的前台可用预算（iOS 可能会直接终止 App）。降到 Q4/Q3 量化、减小上下文，或换更小的模型——见下方推荐。`
+    good:tr('总占用约 <b>{total} GB</b>，App 可用预算 {avail} GB，留有余量。预估速度 <b>{sp} 字/秒</b>（{speed}）；持续生成会发热降频，速度会掉一些。', np),
+    warn:tr('总占用约 <b>{total} GB</b>，贴着 {avail} GB 的前台可用预算。跑之前关掉后台 App，或把上下文降到 4k、量化降到更低一档；长时间生成会发热降频。预估速度 {sp} 字/秒。', np),
+    bad:tr('需要约 <b>{total} GB</b>，超出 {avail} GB 的前台可用预算（iOS 可能会直接终止 App）。降到 Q4/Q3 量化、减小上下文，或换更小的模型——见下方推荐。', np),
   };
   $('v-note').innerHTML=notes[v];
   summary = {
-    head: `${chipName} 跑 ${fmtB(state.b)}B ${q.label}：${bt}`,
-    note: `占用 ${c.total.toFixed(1)} GB / 上限 ${g.avail.toFixed(1)} GB，约 ${sp.toFixed(1)} 字/秒`,
+    head: tr('{chip} 跑 {b}B {quant}：{verdict}', {chip:chipName, b:fmtB(state.b), quant:q.label, verdict:bt}),
+    note: tr('占用 {total} GB / 上限 {avail} GB，约 {sp} 字/秒', {total:c.total.toFixed(1), avail:g.avail.toFixed(1), sp:sp.toFixed(1)}),
   };
 
   // 仪表
@@ -1252,20 +1379,21 @@ function renderVerdict(){
   $('gs-k').style.width=(c.kv/c.total*100)+'%';
   $('gs-o').style.width=(c.ov/c.total*100)+'%';
   $('gauge-limit').style.left=pct(g.avail)+'%';
-  const metaRight=$('gauge-meta').children[1]; metaRight.textContent=`${isMacDev?'统一内存':'设备内存'} ${m.ram} GB`;
+  $('gauge-limit').setAttribute('data-label', tr('可用上限'));
+  const metaRight=$('gauge-meta').children[1]; metaRight.textContent=tr('{mem} {ram} GB', {mem:tr(isMacDev?'统一内存':'设备内存'), ram:m.ram});
   $('g-left').innerHTML = c.total>g.avail
-    ? `占用 ${c.total.toFixed(1)} GB <span style="color:var(--bad);font-weight:700">· 超出 ${(c.total-g.avail).toFixed(1)} GB</span>`
-    : `占用 ${c.total.toFixed(1)} GB`;
-  $('g-legend-tail').innerHTML=`<i style="background:var(--ink);width:2px;height:12px;border-radius:1px"></i>可用上限 ${g.avail.toFixed(1)} GB`;
+    ? tr('占用 {total} GB <span style="color:var(--bad);font-weight:700">· 超出 {over} GB</span>', {total:c.total.toFixed(1), over:(c.total-g.avail).toFixed(1)})
+    : tr('占用 {total} GB', {total:c.total.toFixed(1)});
+  $('g-legend-tail').innerHTML=`<i style="background:var(--ink);width:2px;height:12px;border-radius:1px"></i>${tr('可用上限 {avail} GB', {avail:g.avail.toFixed(1)})}`;
 
   // 明细
   const rows=[
-    ['模型权重', `${c.weights.toFixed(1)} GB`],
-    state.ctxk?['上下文缓存', `${c.kv.toFixed(1)} GB`]:null,
-    ['运行开销', `${c.ov.toFixed(1)} GB`],
-    ['合计需要', `${c.total.toFixed(1)} GB`],
-    ['可用上限', `${g.avail.toFixed(1)} GB`],
-    ['预估速度', `<span class="speed-desc">${sp.toFixed(1)} 字/秒 · ${speedLabel(sp)}</span>`],
+    [tr('模型权重'), `${c.weights.toFixed(1)} GB`],
+    state.ctxk?[tr('上下文缓存'), `${c.kv.toFixed(1)} GB`]:null,
+    [tr('运行开销'), `${c.ov.toFixed(1)} GB`],
+    [tr('合计需要'), `${c.total.toFixed(1)} GB`],
+    [tr('可用上限'), `${g.avail.toFixed(1)} GB`],
+    [tr('预估速度'), `<span class="speed-desc">${tr('{sp} 字/秒 · {speed}', {sp:sp.toFixed(1), speed:speedLabel(sp)})}</span>`],
   ].filter(Boolean);
   $('detail-grid').innerHTML=rows.map(([k,val])=>`<div><dt>${k}</dt><dd>${val}</dd></div>`).join('');
 
@@ -1275,71 +1403,71 @@ function renderVerdict(){
   if(v!=='good'){
     const mq=maxBFor(0.60, state.ctxk, g.avail);
     const mq8=maxBFor(0.82, state.ctxk, g.avail);
-    rec = `保持当前上下文，这台机器跑 Q4 稠密模型的上限约 <b class="mono">${mq.toFixed(1)}B</b>（Q6 约 ${mq8.toFixed(1)}B）。上下文降到 4k 还能再大一点。`;
+    rec = tr('保持当前上下文，这台机器跑 Q4 稠密模型的上限约 <b class="mono">{mq}B</b>（Q6 约 {mq8}B）。上下文降到 4k 还能再大一点。', {mq:mq.toFixed(1), mq8:mq8.toFixed(1)});
   } else {
     const qiRec=ladder.indexOf(state.quant);
     const nextQ = qiRec>=0 ? ladder.slice(qiRec+1).map(id=>QUANTS.find(x=>x.id===id)).find(x=>x && calcModel({b:state.b,bpw:x.bpw,ctxk:state.ctxk,kind:'llm',kvSpec:spec,extra}).total<=g.avail) : null;
     const bigger=maxBFor(0.60, state.ctxk, g.avail);
-    rec = `当前方案不错。${nextQ?`还想更省可以用 <b>${nextQ.label}</b>；`:''}同上下文下 Q4 稠密模型最多可跑到 <b class="mono">${bigger.toFixed(1)}B</b>。`;
+    rec = tr('当前方案不错。{next}同上下文下 Q4 稠密模型最多可跑到 <b class="mono">{bigger}B</b>。', {next:nextQ?tr('还想更省可以用 <b>{q}</b>；', {q:nextQ.label}):'', bigger:bigger.toFixed(1)});
   }
   let ramLine;
   if(isMacDev){
     const minRam=minRamFor(c.total);
     ramLine = minRam===null
-      ? '没有 Mac 能跑它（已超出最大内存机型）'
-      : `这个配置的模型至少需要 <b>${minRam} GB</b> 统一内存的 Apple Silicon Mac（按保守口径${minRam<=m.ram?'，你的够用':''}）`;
+      ? tr('没有 Mac 能跑它（已超出最大内存机型）')
+      : tr('这个配置的模型至少需要 <b>{ram} GB</b> 统一内存的 Apple Silicon Mac（按保守口径{enough}）', {ram:minRam, enough:minRam<=m.ram?tr('，你的够用'):''});
   } else {
     const mm=minMobileFor(c.total);
     ramLine = mm===null
-      ? '移动端没有机型能跑它——需要 Mac，或用「手机 App 连 Mac」的方案'
-      : `这个配置的模型至少需要 <b>${mm} GB</b> 内存的 iPhone / iPad（按移动端可用内存估算${mm<=m.ram?'，你的够用':''}）`;
+      ? tr('移动端没有机型能跑它——需要 Mac，或用「手机 App 连 Mac」的方案')
+      : tr('这个配置的模型至少需要 <b>{ram} GB</b> 内存的 iPhone / iPad（按移动端可用内存估算{enough}）', {ram:mm, enough:mm<=m.ram?tr('，你的够用'):''});
   }
-  $('rec-box').innerHTML=`<span class="rec-tag">建议</span>${rec}<div class="rec-min">最低门槛：${ramLine}。</div>`;
+  $('rec-box').innerHTML=`<span class="rec-tag">${tr('建议')}</span>${rec}<div class="rec-min">${tr('最低门槛：{line}。', {line:ramLine})}</div>`;
 
   // 可调节空间：把每个旋钮能省多少 GB 摆出来（GGUF 与 MLX 各自成阶梯，降档建议不跨框架）
   const items=[];
   const qi=ladder.indexOf(state.quant);
   if(qi>=0 && qi<ladder.length-1){
     const cur=QUANTS.find(x=>x.id===state.quant), nxt=QUANTS.find(x=>x.id===ladder[qi+1]);
-    items.push(`量化降一档（${cur.label} → ${nxt.label}）：权重省约 <b>${(c.weights - state.b*nxt.bpw).toFixed(1)} GB</b>`);
+    items.push(tr('量化降一档（{from} → {to}）：权重省约 <b>{save} GB</b>', {from:cur.label, to:nxt.label, save:(c.weights - state.b*nxt.bpw).toFixed(1)}));
   }
   const ci=CTXS.indexOf(state.ctxk);
   if(ci>0){
     const nxtK=CTXS[ci-1];
     const kvNext = spec ? kvAt(spec, nxtK) : kvMB(state.b)*nxtK/1000;
     const saveKv = c.kv - kvNext;
-    if(saveKv >= 0.05) items.push(`上下文 ${state.ctxk}k → ${nxtK}k：KV 缓存省约 <b>${saveKv.toFixed(1)} GB</b>`);
+    if(saveKv >= 0.05) items.push(tr('上下文 {from}k → {to}k：KV 缓存省约 <b>{save} GB</b>', {from:state.ctxk, to:nxtK, save:saveKv.toFixed(1)}));
   }
   if(isMacDev){
     if(state.mode==='strict'){
       const gl=gpuAvail(m.ram, 'lenient');
-      items.push(`切到宽松口径（sysctl 上调 GPU 上限）：可用上限 +<b>${(gl.avail-g.avail).toFixed(1)} GB</b>`);
+      items.push(tr('切到宽松口径（sysctl 上调 GPU 上限）：可用上限 +<b>{plus} GB</b>', {plus:(gl.avail-g.avail).toFixed(1)}));
     } else {
-      items.push('当前已是宽松口径；若系统出现卡顿不稳，请切回保守口径');
+      items.push(tr('当前已是宽松口径；若系统出现卡顿不稳，请切回保守口径'));
     }
   } else {
-    items.push('移动端内存由 iOS 统一管理，无法像 Mac 那样 sysctl 上调：关掉后台 App、缩短上下文可降低被系统终止的风险');
+    items.push(tr('移动端内存由 iOS 统一管理，无法像 Mac 那样 sysctl 上调：关掉后台 App、缩短上下文可降低被系统终止的风险'));
   }
-  if(!items.length) items.push('当前组合已是最省配置——再想小只能换参数量更小的模型');
-  $('levers').innerHTML=`<div class="lt">这些旋钮能腾出多少空间</div><ul>${items.map(x=>`<li>${x}</li>`).join('')}</ul>`;
+  if(!items.length) items.push(tr('当前组合已是最省配置——再想小只能换参数量更小的模型'));
+  $('levers').innerHTML=`<div class="lt">${tr('这些旋钮能腾出多少空间')}</div><ul>${items.map(x=>`<li>${x}</li>`).join('')}</ul>`;
 
   // 量化对比表
   const rowsQ=QUANTS.map(qx=>{
     const cx=calcModel({b:state.b, bpw:qx.bpw, ctxk:state.ctxk, kind:'llm', kvSpec:spec, extra});
     const vx=verdictOf(cx.total, g.avail);
     const spx=speedEst(cx.weights, remote.act, qx.bpw, m);
-    const fit={good:['fit-good','✓ 流畅'],warn:['fit-warn','△ 吃力'],bad:['fit-bad','✗ 不够']}[vx];
+    const fit={good:['fit-good',tr('✓ 流畅')],warn:['fit-warn',tr('△ 吃力')],bad:['fit-bad',tr('✗ 不够')]}[vx];
     return `<tr class="${qx.id===state.quant?'current':''}">
-      <td>${qx.label}<span class="tag">${qx.tag}</span></td>
+      <td>${qx.label}<span class="tag">${tr(qx.tag)}</span></td>
       <td>${cx.weights.toFixed(1)} GB</td>
       <td>${cx.total.toFixed(1)} GB</td>
       <td><span class="${fit[0]}">${fit[1]}</span></td>
-      <td>${spx.toFixed(1)} 字/秒</td></tr>`;
+      <td>${tr('{sp} 字/秒', {sp:spx.toFixed(1)})}</td></tr>`;
   }).join('');
   $('quant-tbody').innerHTML=rowsQ;
   $('quant-note').textContent = isMacDev
-    ? '速度按内存带宽估算（解码阶段），实测一般 ±30% 浮动；MLX 框架通常还会更快一些。MoE 模型速度按激活参数估算。'
-    : '速度按峰值内存带宽 × 0.5 估算，移动端持续生成会因发热降频变慢（可能低 20–40%）；MLX / LiteRT 等框架实测差异较大，仅供参考。MoE 模型速度按激活参数估算。';
+    ? tr('速度按内存带宽估算（解码阶段），实测一般 ±30% 浮动；MLX 框架通常还会更快一些。MoE 模型速度按激活参数估算。')
+    : tr('速度按峰值内存带宽 × 0.5 估算，移动端持续生成会因发热降频变慢（可能低 20–40%）；MLX / LiteRT 等框架实测差异较大，仅供参考。MoE 模型速度按激活参数估算。');
 
   // 外链（优先用识别到的模型名，否则把参数量归一到社区通用规格）
   const COMMON_B=[0.5,0.8,1.5,2,3,4,5,7,8,9,12,14,16,20,24,27,32,35,40,48,56,70,72,80,90,110,120,122,235,284,320];
@@ -1357,7 +1485,7 @@ function fmtB(b){ return b<1 ? b.toFixed(1) : Math.round(b*10)/10; }
 ============================================================ */
 let typeFilter='chat';
 function renderTypeFilter(){
-  segRender($('seg-type'), [{value:'all',label:'全部'},{value:'phone',label:'手机友好'},...TYPE_ORDER.map(t=>({value:t,label:TYPE_LABELS[t]}))], typeFilter, v=>{ typeFilter=v; renderTypeFilter(); renderList(); });
+  segRender($('seg-type'), [{value:'all',label:tr('全部')},{value:'phone',label:tr('手机友好')},...TYPE_ORDER.map(t=>({value:t,label:tr(TYPE_LABELS[t])}))], typeFilter, v=>{ typeFilter=v; renderTypeFilter(); renderList(); });
 }
 function modelNeed(md){
   // 该模型在 Q4 + 8k 上下文下的估算总占用（嵌入 / 语音按 Q8、图像按固定占用）
@@ -1376,35 +1504,35 @@ function isPhoneFriendly(md){
 function modelFit(md, machine){
   const g=budgetFor(machine, state.mode);
   const need=modelNeed(md);
-  return {v:verdictOf(need, g.avail), need:`约 ${need.toFixed(1)} GB`, minRam:minRamFor(need), minMob:minMobileFor(need), needVal:need};
+  return {v:verdictOf(need, g.avail), need:tr('约 {need} GB', {need:need.toFixed(1)}), minRam:minRamFor(need), minMob:minMobileFor(need), needVal:need};
 }
 function renderList(){
   const m=machine();
   const isMacDev = m.kind==='mac';
   const list=MODELS.filter(x=> typeFilter==='all' ? true : typeFilter==='phone' ? isPhoneFriendly(x) : x.t===typeFilter);
-  if(!list.length){ $('model-list').innerHTML='<div class="list-empty">这个分类下暂时没有条目。</div>'; return; }
+  if(!list.length){ $('model-list').innerHTML=`<div class="list-empty">${tr('这个分类下暂时没有条目。')}</div>`; return; }
   $('model-list').innerHTML=list.map(md=>{
     const f=modelFit(md,m);
-    const fitMap={good:['var(--good-soft)','var(--good)','✓ 流畅'],warn:['var(--warn-soft)','var(--warn)','△ 吃力'],bad:['var(--bad-soft)','var(--bad)','✗ 跑不动']};
+    const fitMap={good:['var(--good-soft)','var(--good)',tr('✓ 流畅')],warn:['var(--warn-soft)','var(--warn)',tr('△ 吃力')],bad:['var(--bad-soft)','var(--bad)',tr('✗ 跑不动')]};
     const [bg,fg,ft]=fitMap[f.v];
     const ggq=`${md.n} GGUF`;
-    const size = md.t==='image' ? `固定占用 ${md.mem} GB`
-      : (md.t==='embed'||md.t==='asr') ? `${md.b}B · Q8 约 ${(md.b*1.06).toFixed(1)} GB`
-      : `${fmtB(md.b)}B${md.act?`（激活 ${md.act}B）`:''} · Q4 约 ${(md.b*0.6).toFixed(1)} GB`;
+    const size = md.t==='image' ? tr('固定占用 {mem} GB', {mem:md.mem})
+      : (md.t==='embed'||md.t==='asr') ? tr('{b}B · Q8 约 {gb} GB', {b:md.b, gb:(md.b*1.06).toFixed(1)})
+      : tr('{b}B{act} · Q4 约 {gb} GB', {b:fmtB(md.b), act:md.act?tr('（激活 {act}B）', {act:md.act}):'', gb:(md.b*0.6).toFixed(1)});
     const minRamLine = isMacDev
-      ? (f.minRam ? `最低 ${f.minRam} GB 内存` : '超出最大内存机型')
-      : (f.minMob ? `移动端最低 ${f.minMob}GB 机型` : '移动端跑不动');
-    const phoneTag = (isMacDev && isPhoneFriendly(md)) ? '<span>手机友好</span>' : '';
-    const ctxLine = (md.t==='chat'||md.t==='code'||md.t==='vision') && md.ctx ? `<span>上下文 ${md.ctx>=1000?(Math.round(md.ctx/100)/10)+'M':md.ctx+'k'}</span>` : '';
+      ? (f.minRam ? tr('最低 {ram} GB 内存', {ram:f.minRam}) : tr('超出最大内存机型'))
+      : (f.minMob ? tr('移动端最低 {ram}GB 机型', {ram:f.minMob}) : tr('移动端跑不动'));
+    const phoneTag = (isMacDev && isPhoneFriendly(md)) ? `<span>${tr('手机友好')}</span>` : '';
+    const ctxLine = (md.t==='chat'||md.t==='code'||md.t==='vision') && md.ctx ? `<span>${tr('上下文 {ctx}', {ctx:md.ctx>=1000?(Math.round(md.ctx/100)/10)+'M':md.ctx+'k'})}</span>` : '';
     return `<div class="model-row">
       <div class="model-name">${md.n}<span class="badge" style="background:${bg};color:${fg}">${ft}</span></div>
       <div class="model-links">
-        ${md.ms?`<a href="${MS_MODEL(md.ms)}" target="_blank" rel="noopener">魔搭</a>`:`<a href="${MS_SEARCH(md.n)}" target="_blank" rel="noopener">魔搭·搜</a>`}
+        ${md.ms?`<a href="${MS_MODEL(md.ms)}" target="_blank" rel="noopener">${tr('魔搭')}</a>`:`<a href="${MS_SEARCH(md.n)}" target="_blank" rel="noopener">${tr('魔搭·搜')}</a>`}
         ${md.t!=='image'?`<a href="${HF_SEARCH(ggq)}" target="_blank" rel="noopener">GGUF</a>`:''}
         <a href="${HF_MODEL(md.hf)}" target="_blank" rel="noopener">HF</a>
       </div>
-      <div class="model-meta"><span>${TYPE_LABELS[md.t]}</span><span>${size}</span>${ctxLine}<span>${minRamLine}</span>${phoneTag}</div>
-      <div class="model-note">${md.note}</div>
+      <div class="model-meta"><span>${tr(TYPE_LABELS[md.t])}</span><span>${size}</span>${ctxLine}<span>${minRamLine}</span>${phoneTag}</div>
+      <div class="model-note">${tr(md.note)}</div>
     </div>`;
   }).join('');
 }
@@ -1413,7 +1541,7 @@ function renderList(){
    渲染：⑤ FAQ
 ============================================================ */
 function renderFaq(){
-  $('faq').innerHTML=FAQ.map(([q,a])=>`<details><summary>${q}</summary><div class="faq-body">${a}</div></details>`).join('');
+  $('faq').innerHTML=FAQ.map(([q,a])=>`<details><summary>${tr(q)}</summary><div class="faq-body">${tr(a)}</div></details>`).join('');
 }
 
 /* ============================================================
@@ -1424,10 +1552,10 @@ function syncHash(){
   try{ history.replaceState(null, '', '#'+linkHash()); }catch(e){}
 }
 function shareUrl(){ return location.href.split('#')[0] + '#' + linkHash(); }
-function shareText(){ return `${summary.head}（${summary.note}）\n算算你的设备能跑多大的模型：${shareUrl()}`; }
+function shareText(){ return tr('{head}（{note}）\n算算你的设备能跑多大的模型：{url}', {head:summary.head, note:summary.note, url:shareUrl()}); }
 function hint(msg, ok){
   const el = $('share-hint');
-  el.textContent = msg || HINT_DEFAULT;
+  el.textContent = tr(msg || HINT_DEFAULT);
   el.classList.toggle('ok', !!ok);
 }
 async function copyText(t){
@@ -1450,7 +1578,7 @@ function renderQR(){
     qr.addData(url); qr.make();
     $('qr-box').innerHTML = qr.createSvgTag({cellSize:4, margin:2, scalable:true});
   }catch(e){
-    $('qr-box').innerHTML = '<span class="qr-text">二维码生成失败，请直接复制链接。</span>';
+    $('qr-box').innerHTML = `<span class="qr-text">${tr('二维码生成失败，请直接复制链接。')}</span>`;
   }
 }
 $('share-copy').addEventListener('click', async ()=>{
@@ -1466,7 +1594,7 @@ if(navigator.share){
   const b = $('share-native');
   b.hidden = false;
   b.addEventListener('click', ()=>{
-    navigator.share({title:document.title, text:`${summary.head}（${summary.note}）`, url:shareUrl()}).catch(()=>{});
+    navigator.share({title:document.title, text:tr('{head}（{note}）', {head:summary.head, note:summary.note}), url:shareUrl()}).catch(()=>{});
   });
 }
 hint();
@@ -1480,14 +1608,27 @@ function saveRender(persist = true){
   renderMachine(); renderParams(); renderVerdict(); renderList();
   syncHash();
   if(!$('qr-panel').hidden) renderQR();
+  translateDOM();
 }
 window.addEventListener('hashchange', ()=>{
   if(!readLink()) return;
   sanitizeState(); clearRemote(); saveRender(false);
 });
-renderTypeFilter();
-renderFaq();
-saveRender(!fromLink);
+snapshotDOM();
+$('lang-sel').innerHTML = LANGS.map(l=>`<option value="${l.code}">${l.name}</option>`).join('');
+$('lang-sel').addEventListener('change', e=>setLang(e.target.value, true));
+(async ()=>{
+  const want = pickLang();
+  if(want.code!=='zh'){
+    try{ await loadLang(want.code); }catch(e){ LANG = null; }
+  }
+  if(LANG){ applyLang(); return; }
+  renderTypeFilter();
+  renderFaq();
+  saveRender(!fromLink);
+  hint();
+  translateDOM();
+})();
 </script>
 </body>
 </html>
