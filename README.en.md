@@ -1,3 +1,22 @@
+<div align="right">
+<details>
+<summary><b>Languages</b></summary>
+
+- **English**
+- [简体中文](README.md)
+- [繁體中文](README.zh-TW.md)
+- [日本語](README.ja.md)
+- [한국어](README.ko.md)
+- [Русский](README.ru.md)
+- [Français](README.fr.md)
+- [Español](README.es.md)
+- [Deutsch](README.de.md)
+- [Português](README.pt-BR.md)
+- [Italiano](README.it.md)
+
+</details>
+</div>
+
 # Apple Device Model Fit
 
 **How big a local LLM can this Mac / iPad / iPhone actually run?**
@@ -7,8 +26,6 @@ Pick your device, pick a model, and the page works out how much usable memory it
 [![Live](https://img.shields.io/badge/Live-blackjaxx.github.io-0071e3?style=flat)](https://blackjaxx.github.io/mac-model-fit/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Stars](https://img.shields.io/github/stars/blackjaxx/mac-model-fit?style=flat)](https://github.com/blackjaxx/mac-model-fit/stargazers)
-
-English | [简体中文](README.md)
 
 ![Verdict](screenshot.jpg)
 

@@ -1,3 +1,22 @@
+<div align="right">
+<details>
+<summary><b>语言</b></summary>
+
+- [English](README.en.md)
+- **简体中文**
+- [繁體中文](README.zh-TW.md)
+- [日本語](README.ja.md)
+- [한국어](README.ko.md)
+- [Русский](README.ru.md)
+- [Français](README.fr.md)
+- [Español](README.es.md)
+- [Deutsch](README.de.md)
+- [Português](README.pt-BR.md)
+- [Italiano](README.it.md)
+
+</details>
+</div>
+
 # 苹果设备模型体检台
 
 **这台 Mac / iPad / iPhone 能跑多大的本地大模型？**
@@ -7,8 +26,6 @@
 [![在线使用](https://img.shields.io/badge/在线使用-blackjaxx.github.io-0071e3?style=flat)](https://blackjaxx.github.io/mac-model-fit/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Stars](https://img.shields.io/github/stars/blackjaxx/mac-model-fit?style=flat)](https://github.com/blackjaxx/mac-model-fit/stargazers)
-
-[English](README.en.md) | 简体中文
 
 ![体检结果](screenshot.jpg)
 
