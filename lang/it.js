@@ -41,7 +41,7 @@ window.MACFIT_LANG = {
   "{head}（{note}）": "{head} ({note})",
   "{head}（{note}）\n算算你的设备能跑多大的模型：{url}": "{head} ({note})\nCalcola quanto è grande il modello che il tuo dispositivo riesce a far girare: {url}",
   "{n} 台": "{n} macchine",
-  "{n} 台 Mac": "{n} Mac",
+  "{n} 台 Mac": "configurazione da {n} Mac",
   "{name} 属于{kind}模型，请在下方「热门模型清单」里查看适配结论（或用参数量输入框按权重估算）。": " {name} appartiene alla categoria {kind}: consulta la compatibilità nell'«Elenco dei modelli di tendenza» qui sotto (oppure stimala in base al peso con il campo del numero di parametri).",
   "{sp} 字/秒": "{sp} token/s",
   "{sp} 字/秒 · {speed}": "{sp} token/s · {speed}",

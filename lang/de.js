@@ -41,7 +41,7 @@ window.MACFIT_LANG = {
   "{head}（{note}）": "{head} ({note})",
   "{head}（{note}）\n算算你的设备能跑多大的模型：{url}": "{head} ({note})\nWie groß darf ein Modell auf deinem Gerät sein: {url}",
   "{n} 台": "{n} Geräte",
-  "{n} 台 Mac": "{n} Macs",
+  "{n} 台 Mac": "{n}-Mac-Setup",
   "{name} 属于{kind}模型，请在下方「热门模型清单」里查看适配结论（或用参数量输入框按权重估算）。": "{name} ist ein Modell vom Typ {kind}. Die Eignung findest du unten unter „Beliebte Modelle“ (oder schätze sie über das Feld für die Parameteranzahl anhand der Gewichte).",
   "{sp} 字/秒": "{sp} Tokens/s",
   "{sp} 字/秒 · {speed}": "{sp} Tokens/s · {speed}",
